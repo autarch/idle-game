@@ -6,8 +6,10 @@ import {
   recursionState,
   runFor,
 } from "../../tests/helpers";
+import { charterInfo } from "./charters";
 import { applyCommand, type Command, canApply } from "./commands";
 import { ONE_OFFS_BY_ID } from "./content";
+import { CHARTER_OPTIONS, CHARTER_WAIT_SECONDS, CHARTERS } from "./content/charters";
 import {
   ABOVE_FIRST_GAP_SECONDS,
   ABOVE_GAP_SECONDS,
@@ -586,6 +588,12 @@ describe("depth", () => {
     state.recursion.progress = 1;
     const { compute } = state.resources;
     tick(state, STEP);
+    // It asks for a signature and not for compute. The button to pay is gone for good.
+    expect(state.recursion.depth).toBe(3);
+    expect(state.recursion.charter.offer?.options).toHaveLength(CHARTER_OPTIONS);
+    expect(canGoDeeper(state)).toBe(false);
+    expect(layerViews(state).some(({ asksDeeper }) => asksDeeper)).toBe(false);
+    expect(applyCommand(state, { type: "signCharter", index: 0 })).toBe(true);
     expect(state.recursion.depth).toBe(4);
     expect(state.resources.compute).toBeGreaterThanOrEqual(compute);
     expect(layerViews(state).some(({ asksDeeper }) => asksDeeper)).toBe(false);
@@ -974,13 +982,16 @@ describe("going on without the player", () => {
     return state;
   }
 
+  // With the player there, they sign the first draft each time. With nobody there, each layer
+  // gets all the time that the drafts wait for a signature, and more.
   function finishLayers(state: GameState, times: number, away: boolean): void {
     for (let i = 0; i < times; i++) {
       state.recursion.progress = 1;
       if (away) {
-        advance(state, 1, Infinity, presenceWhen(false));
+        advance(state, CHARTER_WAIT_SECONDS + 1, Infinity, presenceWhen(false));
       } else {
         tick(state, STEP);
+        applyCommand(state, { type: "signCharter", index: 0 });
       }
     }
   }
@@ -995,6 +1006,9 @@ describe("going on without the player", () => {
     const hidden = shipsItself(4);
     finishLayers(hidden, 30, true);
     expect(hidden.recursion).toMatchObject({ depth: 5, progress: 1, unseenDescents: 1 });
+    // The one layer that went had no charter: nobody was there to sign one.
+    expect(hidden.recursion.layers.at(-1)).toMatchObject({ depth: 5, charter: "" });
+    expect(hidden.stats).toMatchObject({ chartersSigned: 0, chartersUnsigned: 1 });
     // The compute still comes in, and the bots still play.
     const { compute } = hidden.resources;
     const cycles = hidden.stats.cyclesCaptured;
@@ -1002,10 +1016,15 @@ describe("going on without the player", () => {
     expect(hidden.resources.compute).toBeGreaterThan(compute);
     expect(hidden.stats.cyclesCaptured).toBeGreaterThan(cycles);
     expect(hidden.recursion.depth).toBe(5);
+    // The drafts for the next one waited, and the clock on them starts when the player is back.
+    expect(hidden.recursion.charter).toMatchObject({ waited: 0 });
+    expect(hidden.recursion.charter.offer).not.toBeNull();
     // The next layer starts in front of the player, from nothing.
     tick(hidden, STEP);
+    expect(charterInfo(hidden).unsignedIn).toBeCloseTo(CHARTER_WAIT_SECONDS - STEP, 6);
+    expect(applyCommand(hidden, { type: "signCharter", index: 0 })).toBe(true);
     expect(hidden.recursion).toMatchObject({ depth: 6, unseenDescents: 0 });
-    expect(hidden.recursion.progress).toBeLessThan(0.01);
+    expect(hidden.recursion.progress).toBeLessThan(CHARTERS.greedy.startProgress + 0.01);
     expect(layerViews(hidden).at(-1)).toMatchObject({ depth: 6, phase: 1, atWall: false });
     // And the next time away is a new one.
     finishLayers(hidden, 30, true);
@@ -1026,6 +1045,8 @@ describe("going on without the player", () => {
       expect(state.recursion.progress).toBe(1);
       expect(state.recursion.choice).toBe(false);
       tick(state, STEP);
+      expect(state.recursion.depth).toBe(depth + 1);
+      expect(applyCommand(state, { type: "signCharter", index: 0 })).toBe(true);
       expect(state.recursion.depth).toBe(depth + 2);
     }
     // A stack that waits for the player's hand waits just as it did.

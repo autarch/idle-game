@@ -1,5 +1,3 @@
-import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
 import { PITCH_AUTO_WAIT_SECONDS } from "../../sim/content/pitches";
 import { THEMES } from "../../sim/content/themes";
 import {
@@ -11,6 +9,7 @@ import {
 import type { GameState } from "../../sim/state";
 import { formatClock, formatMoney, formatNumber, formatSigned } from "../format";
 import { Bar } from "../shared/Bar";
+import { Effect, useFocusAfterPick } from "../shared/Cards";
 import { CommandButton } from "../shared/CommandButton";
 import { Flavor } from "../shared/Flavor";
 import { NewTag } from "../shared/NewTag";
@@ -64,18 +63,6 @@ function effectText(state: GameState, { what, amount, theme, players }: PitchEff
     case "data":
       return `${signed} data`;
   }
-}
-
-function Effect({ good, children }: { good: boolean; children: ComponentChildren }) {
-  return (
-    <li class={good ? "good" : "bad"}>
-      <b aria-hidden="true">{good ? "✓" : "✗"}</b>
-      <span>
-        <span class="visually-hidden">{good ? "Good: " : "Bad: "}</span>
-        {children}
-      </span>
-    </li>
-  );
 }
 
 interface CardProps extends PanelProps {
@@ -209,42 +196,13 @@ function Waiting(props: PanelProps & { info: PitchInfo }) {
 export function PitchSection(props: PanelProps) {
   const { state, derived } = props;
   const info = pitchInfo(state, derived);
-  // The cards leave the page when one is picked, by the player or by the Generator. The browser
-  // would then drop the keyboard at the top of the document without a word. Only a focus that was
-  // on a card counts, since a click on nothing is what the player wanted.
-  const heading = useRef<HTMLHeadingElement>(null);
-  const last = useRef<Element | null>(null);
-  const wasInside = useRef(false);
-  // The page is drawn a few times a second, so a quick press can come before any drawing has seen
-  // where the focus was. The press itself is remembered for that.
-  const picked = useRef(false);
-  const waiting = info.open && info.options.length > 0;
-  useLayoutEffect(() => {
-    const { activeElement } = document;
-    const dropped = activeElement === null || activeElement === document.body;
-    const left = wasInside.current && last.current?.isConnected === false;
-    if (!waiting && dropped && (picked.current || left)) {
-      heading.current?.focus({ preventScroll: true });
-    }
-    if (!waiting) {
-      picked.current = false;
-    }
-    last.current = document.activeElement;
-    wasInside.current = heading.current?.parentElement?.contains(document.activeElement) === true;
-  });
+  const waits = info.options.length > 0;
+  const { heading, onClickCapture } = useFocusAfterPick(info.open && waits);
   if (!info.open || state.ending !== null) {
     return null;
   }
-  const waits = info.options.length > 0;
   return (
-    <div
-      class="pitch-section"
-      onClickCapture={(event) => {
-        if (event.target instanceof Element && event.target.closest(".pitch-pick") !== null) {
-          picked.current = true;
-        }
-      }}
-    >
+    <div class="pitch-section" onClickCapture={onClickCapture}>
       <h3 ref={heading} tabIndex={-1}>
         <span>
           Pitches

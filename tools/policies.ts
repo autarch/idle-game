@@ -7,7 +7,7 @@ import {
   AUTO_UPDATE_SHARE_MAX,
   AUTO_UPDATE_SHARE_MIN,
 } from "../src/sim/content/games";
-import { DARK_PATTERN_IDS, PLEDGE_ID, type StaffId } from "../src/sim/content/ids";
+import { DARK_PATTERN_IDS, type KeepsakeId, PLEDGE_ID, type StaffId } from "../src/sim/content/ids";
 import { RESEARCH } from "../src/sim/content/research";
 import { STAFF_BY_ID } from "../src/sim/content/staff";
 import { type Derived, derive } from "../src/sim/derived";
@@ -62,6 +62,10 @@ export interface PlayerOptions extends PlatformOptions, RecursionOptions {
   // Updates by hand, while the studio does not do them. Left out, the player presses the button
   // for every update that is a better deal than a new game.
   handUpdates?: boolean;
+  // What the player keeps from the last run, on the card that a shipped game leaves behind: the
+  // id of one, "first" for the first on the card, or "none" to travel light. A player who wants
+  // one that is not on the card takes the first. Left out, it is "first".
+  keepsake?: KeepsakeId | "first" | "none";
 }
 
 // Returns a function that gives the clicks due by now for a player who clicks at a steady rate.
@@ -215,14 +219,25 @@ export function createPlayer(options: PlayerOptions): Policy {
     return [{ type: "setCrunch", on }];
   };
 
+  const keep = (state: GameState): Command[] => {
+    const [first] = state.legacy.keepsakeOffer;
+    const want = options.keepsake ?? "first";
+    if (first === undefined || want === "none") {
+      return [];
+    }
+    const id = want !== "first" && state.legacy.keepsakeOffer.includes(want) ? want : first;
+    return [{ type: "chooseKeepsake", id }];
+  };
+
   return {
     act: (state) => {
       const due = clicks(state);
       // A few clicks go to bugs when there are a lot of them.
       const fixing = bugHarm(state) > 0.35 && Math.floor(state.time) % 4 === 0;
-      const commands: Command[] = Array.from({ length: due }, () => ({
-        type: fixing ? "fixBug" : "writeCode",
-      }));
+      const commands: Command[] = [
+        ...keep(state),
+        ...Array.from({ length: due }, () => ({ type: fixing ? "fixBug" : "writeCode" }) as const),
+      ];
       commands.push(...idlersAtOnce(state, options));
       if (state.time < nextAct) {
         return commands;
@@ -348,6 +363,9 @@ export const POLICIES = {
         // They leave the sliders where they were, and bring the idle ones back when they look.
         split: { games: 30, players: 30, build: 40 },
         idlers: "reengage",
+        // The drafts of a charter wait a while for them too.
+        charters: "simple",
+        charterDelay: 20,
         overhead: true,
         prestige: true,
         ending: "wait",

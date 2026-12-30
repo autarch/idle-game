@@ -1,6 +1,7 @@
 import type { GameState } from "../sim/state";
 import { reachedAt } from "./milestoneTime";
 import { pitchWaits } from "./phase2/Pitches";
+import { charterWaits } from "./phase3/Charters";
 import { NEW_SECONDS } from "./shared/NewTag";
 import type { PanelDef, TabId } from "./types";
 import { label } from "./words";
@@ -27,6 +28,13 @@ export interface Tab {
   waits: string | undefined;
 }
 
+function waitsIn(state: GameState, id: TabId): string | undefined {
+  if (id === "stack" && charterWaits(state)) {
+    return "a charter waits";
+  }
+  return id === "portfolio" && pitchWaits(state) ? "a pitch waits" : undefined;
+}
+
 export function tabsFor(state: GameState, panels: readonly PanelDef[]): Tab[] {
   return TABS.map(([id, name]) => {
     const inside = panels.filter((panel) => panel.tab === id);
@@ -34,7 +42,7 @@ export function tabsFor(state: GameState, panels: readonly PanelDef[]): Tab[] {
       ({ since }) => since !== undefined && state.time - reachedAt(state, since) < NEW_SECONDS,
     );
     const text = typeof name === "string" ? name : name(state);
-    const waits = id === "portfolio" && pitchWaits(state) ? "a pitch waits" : undefined;
+    const waits = waitsIn(state, id);
     return { id, name: label(state, text), isNew, waits, filled: inside.length > 0 };
   }).filter(({ filled }) => filled);
 }

@@ -8,6 +8,7 @@ import {
   OFFLINE_WORK_SECONDS,
 } from "./content/offline";
 import { addLog } from "./log";
+import { timePlayed } from "./played";
 import { factoryRuns } from "./rates";
 import { type GameState, hasFlag } from "./state";
 import type { Presence } from "./systems/types";
@@ -70,6 +71,12 @@ export function applyOffline(state: GameState, secondsAway: number): void {
   const left = advance(state, workSeconds, Infinity, "staff");
   advance(state, seconds - workSeconds + left, Infinity, "nobody");
   state.stats.offlineSeconds += seconds;
+  // What was reached while the player was away was reached, on the clock of the player, in the
+  // moment that they left.
+  const played = timePlayed(state);
+  for (const [id, at] of Object.entries(state.playedAt)) {
+    state.playedAt[id] = Math.min(at, played);
+  }
 
   // Salaries can cost more than the games earn. Coming back to less money than before would make
   // the player afraid to leave. What HR and procurement bought is another matter: the player has

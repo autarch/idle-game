@@ -4,6 +4,7 @@ import { darkPatternsSystem } from "./darkPatterns";
 import { endingSystem } from "./ending";
 import { eventsSystem, timersSystem } from "./events";
 import { gamesSystem } from "./games";
+import { keepsakesSystem } from "./keepsakes";
 import { milestonesSystem } from "./milestones";
 import { goodwillSystem } from "./mood";
 import { crunchSystem, payrollSystem } from "./payroll";
@@ -44,6 +45,7 @@ export const SYSTEMS: readonly System[] = [
   endingSystem,
   recursionSystem,
   messagesSystem,
+  keepsakesSystem,
   achievementsSystem,
   milestonesSystem,
 ];

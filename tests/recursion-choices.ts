@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import { CHARTERS } from "../src/sim/content/charters";
+import { CHARTER_IDS } from "../src/sim/content/ids";
 import type { GameState } from "../src/sim/state";
 import { MAX_STEP } from "../src/sim/tick";
-import { minutesToChoice, playOn } from "../tools/experiments";
+import { dealsFrom, minutesFromPrestige, minutesToChoice, playOn } from "../tools/experiments";
 import { activePlayer, type PlayerOptions } from "../tools/policies";
 import { BOT_TIMEOUT } from "./helpers";
 
@@ -84,6 +86,50 @@ export function choicesCostTime(start: GameState, darkPatterns: boolean): void {
       const without = cost({ prestige: false });
       expect(without).toBeGreaterThan(1.2);
       expect(without).toBeLessThan(1.8);
+    });
+  });
+}
+
+// How many ways down are played for each way to sign. Which drafts are on the table is luck, so
+// one way down says little.
+const DEALS = 8;
+
+// Adds the tests of the charters, for a player who goes on from `start`, which is the first
+// moment of phase 3. `just autoplay --experiments --phase 3 --charters` prints the whole table.
+export function chartersAreAChoice(start: GameState, darkPatterns: boolean): void {
+  describe(`charters, dark patterns: ${darkPatterns}`, { timeout: BOT_TIMEOUT }, () => {
+    const starts = dealsFrom(start, darkPatterns, DEALS);
+    // Minutes from prestige to the final choice.
+    const minutes = (changes: Partial<PlayerOptions>) =>
+      minutesFromPrestige(starts, changes, darkPatterns);
+    const byTheStack = minutes({ charters: "state" });
+    const first = minutes({ charters: "first" });
+
+    it("pays to read the cards against the stack", () => {
+      // The goal is 5 to 10% over a player who signs the first draft without a look.
+      expect(byTheStack).toBeLessThan(first * 0.96);
+      expect(byTheStack).toBeGreaterThan(first * 0.82);
+    });
+
+    it("has no kind that is the one to sign every time", () => {
+      for (const kind of CHARTER_IDS) {
+        const fixed = minutes({ charters: kind });
+        expect(fixed, CHARTERS[kind].name).toBeGreaterThan(byTheStack * 1.02);
+        // And none that ruins a game.
+        expect(fixed, CHARTERS[kind].name).toBeLessThan(first * 1.15);
+      }
+    });
+
+    it("is slowest for a player who never signs, and they still get there", () => {
+      const never = minutes({ charters: "never" });
+      expect(never).toBeGreaterThan(first * 1.1);
+      expect(never).toBeLessThan(first * 1.45);
+    });
+
+    it("works with rules of thumb too", () => {
+      const simple = minutes({ charters: "simple" });
+      expect(simple).toBeLessThan(first);
+      expect(simple).toBeGreaterThan(byTheStack * 0.98);
     });
   });
 }

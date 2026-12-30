@@ -8,7 +8,7 @@ import type { GameState } from "../src/sim/state";
 import { POLICIES } from "../tools/policies";
 import { dryWatcher, longestRevealGap, run } from "../tools/runner";
 import { BOT_TIMEOUT, runFor } from "./helpers";
-import { choicesCostTime } from "./recursion-choices";
+import { chartersAreAChoice, choicesCostTime } from "./recursion-choices";
 import { expectBetween, play } from "./recursion-pacing";
 
 // The same as pacing.test.ts and platform-pacing.test.ts, for phase 3 and the two endings. All the
@@ -27,7 +27,7 @@ const DEPTHS = [
 ] as const;
 
 describe("an active player in phase 3", { timeout: BOT_TIMEOUT }, () => {
-  const { state, minute, sincePhase3, gap } = play("active", 1);
+  const { start, state, minute, sincePhase3, gap } = play("active", 1);
 
   it("has bots within a few minutes, and the first nested studio at about 3 hours", () => {
     expectBetween(sincePhase3("generatorProposes"), 1, 2);
@@ -53,8 +53,9 @@ describe("an active player in phase 3", { timeout: BOT_TIMEOUT }, () => {
     const times = DEPTHS.map(minute);
     const waits = times.slice(1).map((time, index) => time - (times[index] ?? 0));
     for (const [index, wait] of waits.entries()) {
-      // A layer may take a little longer than the one before it, but not much.
-      expect(wait).toBeLessThan((waits[index - 1] ?? Infinity) * 1.25);
+      // A layer may take longer than the one before it, but not much. Since the charters, the
+      // one before may have started a third of the way in, or this one may have a higher wall.
+      expect(wait).toBeLessThan((waits[index - 1] ?? Infinity) * 1.7);
     }
     expect(waits.at(-1)).toBeLessThan((waits[0] ?? 0) / 2);
     // The whole way down from the first studio takes about half an hour.
@@ -65,6 +66,24 @@ describe("an active player in phase 3", { timeout: BOT_TIMEOUT }, () => {
     expectBetween(minute("prestigeOn"), minute("depth3"), minute("depth5"));
     expect(state.stats.timesReengaged).toBeGreaterThan(3);
     expect(state.stats.timesCulled).toBeGreaterThan(3);
+  });
+
+  it("signs a charter every few minutes on the way down from prestige", () => {
+    expect(state.stats.chartersSigned).toBe(FINAL_DEPTH - 3);
+    expect(state.stats.chartersUnsigned).toBe(0);
+    const from = state.milestones.prestigeOn ?? 0;
+    const asked = state.recursion.layers
+      .filter(({ startedAt }) => startedAt > from)
+      .map(({ startedAt }) => startedAt);
+    const times = [from, ...asked, state.milestones.finalChoice ?? Infinity];
+    const waits = times.slice(1).map((time, index) => (time - (times[index] ?? 0)) / 60);
+    for (const wait of waits) {
+      expectBetween(wait, 1, 5);
+    }
+    // And not the same one every time.
+    const kinds = new Set(state.recursion.layers.map(({ charter }) => charter));
+    kinds.delete("");
+    expect(kinds.size).toBeGreaterThanOrEqual(3);
   });
 
   it("keeps the numbers readable", () => {
@@ -78,6 +97,8 @@ describe("an active player in phase 3", { timeout: BOT_TIMEOUT }, () => {
     expect(values.every(Number.isFinite)).toBe(true);
     expect(Math.max(...values.map(Math.abs))).toBeLessThan(1e24);
   });
+
+  chartersAreAChoice(start, true);
 
   describe("and then ships it", () => {
     const first = state.milestones.finalChoice ?? Infinity;
@@ -167,6 +188,7 @@ describe("a clean player in phase 3", { timeout: BOT_TIMEOUT }, () => {
   });
 
   choicesCostTime(start, false);
+  chartersAreAChoice(start, false);
 });
 
 // This player looks once in a while, leaves the sliders alone, and only ever brings idlers back.

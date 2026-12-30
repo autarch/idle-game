@@ -1,3 +1,4 @@
+import { CHARTERS } from "../../sim/content/charters";
 import { LAYER_FIRST_GAME_AT, LAYER_PHASE3_AT } from "../../sim/content/stackShape";
 import type { LayerView } from "../../sim/recursion";
 import { formatShare, formatShort } from "../format";
@@ -53,11 +54,13 @@ interface TinyProps {
   off: boolean;
   // The deepest studio began a moment ago, and its screen is still opening.
   young: boolean;
+  // The deepest studio is at its wall, and the player has to say how it goes on.
+  asks: boolean;
   // What the player's own research does to names, down here as well.
   words: (text: string) => string;
 }
 
-function TinyMain({ view, words, show }: Pick<TinyProps, "words"> & TinyMainProps) {
+function TinyMain({ view, asks, words, show }: Pick<TinyProps, "words"> & TinyMainProps) {
   if (view.phase === 1) {
     return (
       <>
@@ -134,7 +137,7 @@ function TinyMain({ view, words, show }: Pick<TinyProps, "words"> & TinyMainProp
               <p>They have played everything. Its Generator has a proposal.</p>
               <div class="tiny-project">
                 <b>Studio simulator</b>
-                <span>{view.asksDeeper ? "waiting for you" : "done"}</span>
+                <span>{asks ? "waiting for you" : "done"}</span>
               </div>
             </>
           ) : (
@@ -167,11 +170,13 @@ function TinyMain({ view, words, show }: Pick<TinyProps, "words"> & TinyMainProp
 
 interface TinyMainProps {
   view: LayerView;
+  // This is the one that waits for the player.
+  asks: boolean;
   show: (value: number) => string;
 }
 
 // One small screen, and inside it all the ones below.
-export function TinyStudio({ views, index, far, off, young, words }: TinyProps) {
+export function TinyStudio({ views, index, far, off, young, asks, words }: TinyProps) {
   const view = views[index];
   if (view === undefined) {
     return off ? <div class="tiny tiny-off" /> : null;
@@ -188,10 +193,12 @@ export function TinyStudio({ views, index, far, off, young, words }: TinyProps) 
           far={far}
           off={off}
           young={young}
+          asks={asks}
           words={words}
         />
       </div>
     ) : null;
+  const waits = asks && index === views.length - 1;
   const opening = young && index === views.length - 1 ? "tiny-young" : "";
   // The button presses itself once in this many seconds.
   const style = { "--tap": `${(1 / view.clicksPerSecond).toFixed(3)}s` };
@@ -211,7 +218,7 @@ export function TinyStudio({ views, index, far, off, young, words }: TinyProps) 
   }
   return (
     <div
-      class={`tiny tiny-phase-${view.phase} tiny-kind-${view.kind} ${opening} ${looks.join(" ")} ${view.asksDeeper ? "tiny-asks" : ""}`}
+      class={`tiny tiny-phase-${view.phase} tiny-kind-${view.kind} ${opening} ${looks.join(" ")} ${waits ? "tiny-asks" : ""}`}
       style={style}
     >
       <div class="tiny-head">
@@ -249,6 +256,12 @@ export function TinyStudio({ views, index, far, off, young, words }: TinyProps) 
             <b>{view.staff}</b>
           </div>
         )}
+        {view.charter !== "" && (
+          <div class="tiny-stat">
+            <span>Charter</span>
+            <b>{CHARTERS[view.charter].name}</b>
+          </div>
+        )}
         {view.hasGenerator && (
           <div class="tiny-stat tiny-gen">
             <i class="tiny-eye" />
@@ -258,7 +271,7 @@ export function TinyStudio({ views, index, far, off, young, words }: TinyProps) 
       </div>
       {inner ?? (
         <div class="tiny-main">
-          <TinyMain view={view} words={words} show={show} />
+          <TinyMain view={view} asks={waits} words={words} show={show} />
         </div>
       )}
     </div>

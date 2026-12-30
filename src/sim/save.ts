@@ -1,11 +1,16 @@
 import { ONE_OFFS } from "./content";
 import { HIRING_FOCUS_IDS } from "./content/automation";
+import { CHARTER_WAIT_SECONDS } from "./content/charters";
 import { ENDING_STEPS_MOST, STRIP_SECONDS } from "./content/endings";
 import { EVENTS_BY_ID } from "./content/events";
 import { AUTO_UPDATE_SHARE_MAX, AUTO_UPDATE_SHARE_MIN } from "./content/games";
 import { GOODWILL_MAX } from "./content/goodwill";
 import { GREED_MAX } from "./content/greed";
 import {
+  CHARTER_IDS,
+  type CharterId,
+  KEEPSAKE_IDS,
+  type KeepsakeId,
   PITCH_KIND_IDS,
   type PitchKindId,
   PRICE_TAGS_ID,
@@ -20,6 +25,8 @@ import {
   type Ad,
   type AnyResourceId,
   type Boost,
+  type CharterOffer,
+  type CharterOption,
   createGame,
   createInitialState,
   ENDING_STAGES,
@@ -173,6 +180,29 @@ function repairPitch(offer: unknown, now: number): PitchOffer | null {
   };
 }
 
+// The drafts of a charter that wait for a signature. A draft of a kind that does not exist is
+// dropped. With none left there is nothing to sign, and the stack draws new ones at its wall.
+function repairCharters(offer: unknown, now: number, wary: number): CharterOffer | null {
+  if (!isObject(offer) || !Array.isArray(offer.options)) {
+    return null;
+  }
+  const options = offer.options.filter(isObject).flatMap((option): CharterOption[] => {
+    const { kind, text } = option;
+    return CHARTER_IDS.includes(kind as CharterId) && typeof text === "string"
+      ? [{ kind: kind as CharterId, text }]
+      : [];
+  });
+  if (options.length === 0) {
+    return null;
+  }
+  return {
+    options,
+    at: isNumber(offer.at) ? Math.min(now, Math.max(0, offer.at)) : now,
+    // Drafts from before this was kept forgive what there is to forgive now.
+    wary: isNumber(offer.wary) ? Math.min(WARY_MAX, Math.max(0, offer.wary)) : wary,
+  };
+}
+
 const oneOf = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
   allowed.includes(value as T) ? (value as T) : fallback;
 
@@ -221,6 +251,7 @@ const BLANK_LAYER: Layer = {
   latest: "",
   nextReleaseAt: 0,
   startedAt: 0,
+  charter: "",
 };
 const BLANK_MESSAGE: StackMessage = { id: 0, time: 0, from: "below", depth: 0, text: "" };
 
@@ -289,6 +320,8 @@ function repairLimits(state: GameState): void {
   limit(recursion, ["wary"], 0, WARY_MAX);
   limit(recursion, ["jaded"], 0, JADED_MAX);
   limit(recursion, ["processes", "idlers", "below", "above", "unseenDescents", "autoClickDue"], 0);
+  limit(recursion.charter, ["waited", "owed"], 0, CHARTER_WAIT_SECONDS);
+  limit(state.legacy, ["keptAt"], 0, state.time);
 }
 
 // Everything that mergeDefaults can't see: tables and lists, fields that may be null, and values
@@ -299,6 +332,7 @@ function repair(state: GameState): void {
   const tables = [
     state.owned,
     state.milestones,
+    state.playedAt,
     state.achievements,
     state.eventsSeen,
     state.laidOff,
@@ -354,7 +388,11 @@ function repair(state: GameState): void {
   portfolio.recent = records(portfolio.recent, BLANK_RELEASE).filter(({ theme }) =>
     THEME_IDS.includes(theme),
   );
-  recursion.layers = records(recursion.layers, BLANK_LAYER);
+  // A layer with a charter that does not exist is a plain one.
+  recursion.layers = records(recursion.layers, BLANK_LAYER).map((layer) => ({
+    ...layer,
+    charter: oneOf<CharterId | "">(CHARTER_IDS, layer.charter, ""),
+  }));
   recursion.messages = records(recursion.messages, BLANK_MESSAGE).map((message) => ({
     ...message,
     from: oneOf(["below", "above"], message.from, "below"),
@@ -363,6 +401,13 @@ function repair(state: GameState): void {
   state.hiringFocus = oneOf(HIRING_FOCUS_IDS, state.hiringFocus, "balanced");
   state.legacy.achievements = state.legacy.achievements.filter((id) => typeof id === "string");
   state.legacy.games = state.legacy.games.filter((name) => typeof name === "string");
+  const isKeepsake = (id: unknown): id is KeepsakeId => KEEPSAKE_IDS.includes(id as KeepsakeId);
+  state.legacy.keepsake = oneOf<KeepsakeId | "">(KEEPSAKE_IDS, state.legacy.keepsake, "");
+  state.legacy.keepsakeOffer = [...new Set(state.legacy.keepsakeOffer.filter(isKeepsake))];
+  state.legacy.kept = [...new Set(state.legacy.kept.filter(isKeepsake))];
+  state.legacy.lastMilestones = Object.fromEntries(
+    Object.entries(state.legacy.lastMilestones).filter(([, at]) => isNumber(at) && at >= 0),
+  );
 
   state.ad = recordOrNull(state.ad, BLANK_AD);
   loot.lastDrop = recordOrNull(loot.lastDrop, BLANK_DROP);
@@ -388,6 +433,10 @@ function repair(state: GameState): void {
   state.pitch.offer = repairPitch(state.pitch.offer, state.time);
   if (state.pitch.offer === null) {
     state.pitch.waited = 0;
+  }
+  recursion.charter.offer = repairCharters(recursion.charter.offer, state.time, recursion.wary);
+  if (recursion.charter.offer === null) {
+    recursion.charter.waited = 0;
   }
   const fresh = createInitialState(0);
   repairShares(state.allocation, fresh.allocation);

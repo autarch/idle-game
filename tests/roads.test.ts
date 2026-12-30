@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { applyCommand } from "../src/sim/commands";
 import {
   DARK_PATTERN_IDS,
+  KEEPSAKE_IDS,
   PLATFORM_DARK_PATTERN_IDS,
   PLEDGE_ID,
   PRICE_TAGS_ID,
 } from "../src/sim/content/ids";
 import { PLATFORM_RESEARCH } from "../src/sim/content/platform";
-import { RESEARCH } from "../src/sim/content/research";
+import { GHOST_ID, RESEARCH } from "../src/sim/content/research";
 import type { OneOffDef } from "../src/sim/content/types";
 import { nextRandom } from "../src/sim/rng";
 import { createInitialState, type GameState, ownedCount, reached } from "../src/sim/state";
@@ -100,9 +101,37 @@ describe("phase 1", () => {
     state.milestones.researchRevealed = 0;
     state.milestones.autoUpdatesRevealed = 0;
     const left = walk(state, RESEARCH, skipped(each.road, each.priceTags), each.order);
-    // Research that follows from something skipped can be left over, and nothing else.
-    const fine = each.priceTags ? [] : ["pricePsychology", "whaleWatching"];
+    // Research that follows from something skipped can be left over, and the one that only a
+    // run after a shipped game has, and nothing else.
+    const fine = each.priceTags ? [GHOST_ID] : [GHOST_ID, "pricePsychology", "whaleWatching"];
     expect(left.filter((id) => !fine.includes(id))).toEqual([]);
+    expect(reached(state, "engineRevealed")).toBe(true);
+    expect(state.phase).toBe(2);
+  });
+
+  // A run after a shipped game starts with research that nobody bought in it, or with none, and
+  // has one more thing on the list. Every road must still get to the Engine.
+  const later = ROADS.flatMap((road) =>
+    ([...KEEPSAKE_IDS, "none"] as const).flatMap((keepsake) =>
+      (["listed", "backward", 1] as const).map((order) => ({ road, keepsake, order })),
+    ),
+  );
+
+  it.each(later)("gets to the Engine again: $road, keeping $keepsake, $order", (each) => {
+    const state = createInitialState(1);
+    state.legacy.runs = 1;
+    state.legacy.lastMilestones = { firstGame: 30, phase2: 2000 };
+    state.legacy.keepsakeOffer = [...KEEPSAKE_IDS];
+    if (each.keepsake !== "none") {
+      expect(applyCommand(state, { type: "chooseKeepsake", id: each.keepsake })).toBe(true);
+    }
+    state.milestones.researchRevealed = 0;
+    state.milestones.autoUpdatesRevealed = 0;
+    const left = walk(state, RESEARCH, skipped(each.road, true), each.order);
+    // The one trick is a dark pattern, and a studio that has one can't take the pledge.
+    const fine = each.keepsake === "trick" ? [PLEDGE_ID] : [];
+    expect(left.filter((id) => !fine.includes(id))).toEqual([]);
+    expect(ownedCount(state, GHOST_ID)).toBe(1);
     expect(reached(state, "engineRevealed")).toBe(true);
     expect(state.phase).toBe(2);
   });

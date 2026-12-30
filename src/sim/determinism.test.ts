@@ -17,6 +17,7 @@ const TICKS = 6000;
 // one is tried every `every` ticks.
 const SCRIPT: { every: number; command: Command }[] = [
   { every: 1, command: { type: "writeCode" } },
+  { every: 250, command: { type: "chooseKeepsake", id: "trick" } },
   { every: 300, command: { type: "shipGame" } },
   { every: 70, command: { type: "fixBug" } },
   { every: 200, command: { type: "postOnForum" } },
@@ -79,6 +80,8 @@ const RECURSION_SCRIPT: typeof SCRIPT = [
   { every: 2100, command: { type: "setIdlePolicy", policy: "cull" } },
   { every: 2900, command: { type: "setIdlePolicy", policy: "reengage" } },
   { every: 40, command: { type: "goDeeper" } },
+  { every: 110, command: { type: "signCharter", index: 1 } },
+  { every: 1300, command: { type: "signCharter", index: 0 } },
 ];
 
 function playPhase3(seed: number) {
@@ -147,6 +150,9 @@ function playPhase1(seed: number, words?: number) {
   state.loot.gems = 20;
   // The research for automatic updates is done, and the switch is still off.
   state.owned.autoUpdates = 1;
+  // The card of a run after a shipped game is on the page.
+  state.legacy.runs = 1;
+  state.legacy.keepsakeOffer = ["team", "trick"];
   return play(state, SCRIPT, (now, i) => {
     const oldest = now.games.find((game) => !game.retired);
     return oldest !== undefined && i % 600 === 0 ? [{ type: "updateGame", id: oldest.id }] : [];

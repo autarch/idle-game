@@ -1,4 +1,5 @@
-import { PITCH_KIND_IDS } from "../src/sim/content/ids";
+import { CHARTERS } from "../src/sim/content/charters";
+import { CHARTER_IDS, PITCH_KIND_IDS } from "../src/sim/content/ids";
 import type { MilestoneId } from "../src/sim/content/milestones";
 import { PITCHES } from "../src/sim/content/pitches";
 import type { GameState, JobId, SplitId } from "../src/sim/state";
@@ -293,6 +294,96 @@ export function recursionExperiments(): string {
   return [
     `Minutes from the start of phase 3 to the final choice, seed 1. The limit is ${RECURSION_LIMIT_MINUTES}.\n`,
     `${"".padEnd(28)}${"active".padStart(8)}${"clean".padStart(8)}`,
+    ...lines,
+  ].join("\n");
+}
+
+// The players that show if the charters are a real choice.
+export const CHARTER_CHANGES: readonly [string, Partial<PlayerOptions>][] = [
+  ["never signs", { charters: "never" }],
+  ["always the first", { charters: "first" }],
+  ...CHARTER_IDS.map((kind): [string, Partial<PlayerOptions>] => [
+    `always ${CHARTERS[kind].name.toLowerCase()}`,
+    { charters: kind },
+  ]),
+  ["rules of thumb", { charters: "simple" }],
+  ["by the stack", { charters: "state" }],
+  ["tries each one out first", { charters: "ahead" }],
+];
+
+// A game at the moment that the studio has invented prestige, as an active player gets there
+// from this start of phase 3. The first charter comes at the next wall.
+export function prestigeStart(start: GameState, darkPatterns = true): GameState {
+  return playOn(
+    start,
+    activePlayer({ darkPatterns }),
+    RECURSION_LIMIT_MINUTES,
+    "prestigeOn",
+    MAX_STEP,
+  );
+}
+
+// How many ways down each start is played. Which drafts are on the table is luck, and six walls
+// are not many, so one way down says little about a way to sign.
+export const CHARTER_DEALS = 4;
+
+// The same moment of prestige with other luck from there on: other drafts at every wall. Phases 1
+// and 2 take most of the time of a bot run, and this gets several ways down out of one of them.
+export function dealsFrom(
+  phase3: GameState,
+  darkPatterns: boolean,
+  deals = CHARTER_DEALS,
+): GameState[] {
+  const start = prestigeStart(phase3, darkPatterns);
+  return Array.from({ length: deals }, (_, deal) => {
+    const dealt = structuredClone(start);
+    // The first deal is the game as it was played.
+    dealt.rng = (dealt.rng + deal * 7919) >>> 0;
+    return dealt;
+  });
+}
+
+export const prestigeStarts = (
+  seeds: readonly number[],
+  darkPatterns: boolean,
+  deals = CHARTER_DEALS,
+): GameState[] =>
+  seeds.flatMap((seed) =>
+    dealsFrom(phase3Start(darkPatterns ? "active" : "clean", seed), darkPatterns, deals),
+  );
+
+// The minutes that an active player with these changes needs from prestige to the final choice,
+// from each of these starts, on average.
+export function minutesFromPrestige(
+  starts: readonly GameState[],
+  changes: Partial<PlayerOptions>,
+  darkPatterns = true,
+): number {
+  const total = starts.reduce((sum, start) => {
+    const policy = activePlayer({ ...changes, darkPatterns });
+    const end = playOn(start, policy, RECURSION_LIMIT_MINUTES, "finalChoice", MAX_STEP);
+    const { finalChoice } = end.milestones;
+    return sum + (finalChoice === undefined ? Infinity : finalChoice - start.time);
+  }, 0);
+  return total / starts.length / 60;
+}
+
+// Shows if the charters are a real choice. Phases 1 and 2 and the first part of phase 3 are played
+// once for each seed and studio, and every row goes on from the moment of prestige.
+export function charterExperiments(seeds: readonly number[] = [1, 2, 3]): string {
+  const studios = [true, false].map((darkPatterns) => ({
+    darkPatterns,
+    starts: prestigeStarts(seeds, darkPatterns),
+  }));
+  const lines = CHARTER_CHANGES.map(([name, changes]) => {
+    const cells = studios.map(({ darkPatterns, starts }) =>
+      showMinutes(minutesFromPrestige(starts, changes, darkPatterns)),
+    );
+    return `${name.padEnd(30)}${cells.join("")}`;
+  });
+  return [
+    `Average minutes from prestige to the final choice over ${seeds.length} seeds and ${CHARTER_DEALS} deals of drafts for each.\n`,
+    `${"".padEnd(30)}${"active".padStart(8)}${"clean".padStart(8)}`,
     ...lines,
   ].join("\n");
 }

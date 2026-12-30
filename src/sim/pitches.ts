@@ -24,7 +24,7 @@ import { THEMES } from "./content/themes";
 import { type Derived, derive } from "./derived";
 import { pitchAutoLine, pitchLine } from "./lines";
 import { addLog } from "./log";
-import { newReleaseName } from "./names";
+import { fitsTheme, newPitchName, newReleaseName } from "./names";
 import {
   dataRate,
   designCoverage,
@@ -212,11 +212,17 @@ function biggestTheme(state: GameState): ThemeId {
 function write(state: GameState, kind: PitchKindId, theme: ThemeId | null): PitchOption {
   const def = PITCHES[kind];
   const { recent } = state.portfolio;
-  const old = recent.filter((release) => release.theme === theme);
+  // A card with a theme says where the game will land, so its title must not talk about another
+  // theme. Some releases do: a knock-off of a rival's hit is named after a game from over there.
+  const old = recent.filter(
+    (release) => release.theme === theme && theme !== null && fitsTheme(release.name, theme),
+  );
   const game =
-    kind === "sequel" && old.length > 0
-      ? pickText(state, old).name
-      : newReleaseName(state, theme ?? biggestTheme(state));
+    theme === null
+      ? newReleaseName(state, biggestTheme(state))
+      : kind === "sequel" && old.length > 0
+        ? pickText(state, old).name
+        : newPitchName(state, theme);
   const words = {
     game,
     theme: theme === null ? "" : THEMES[theme].name,

@@ -335,6 +335,24 @@ export const ACHIEVEMENTS: readonly AchievementDef[] = [
     when: (state) => state.legacy.runs >= 2,
   },
   {
+    id: "signedOff",
+    name: "Signed off",
+    description: "Sign a charter. You did not read all of it.",
+    when: (state) => state.stats.chartersSigned >= 1,
+  },
+  {
+    id: "blankPage",
+    name: "Blank page",
+    description: "Let a layer start with no charter. It did what studios do.",
+    when: (state) => state.stats.chartersUnsigned >= 1,
+  },
+  {
+    id: "carryOn",
+    name: "Carry-on",
+    description: "Start a run with one thing from the last one.",
+    when: (state) => state.legacy.keepsake !== "",
+  },
+  {
     id: "outside",
     name: "Outside",
     description: "Let them go.",

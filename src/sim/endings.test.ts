@@ -129,6 +129,8 @@ const ONE_OF_EACH: { [T in Command["type"]]: Extract<Command, { type: T }> } = {
   cullIdlers: { type: "cullIdlers" },
   setIdlePolicy: { type: "setIdlePolicy", policy: "cull" },
   goDeeper: { type: "goDeeper" },
+  signCharter: { type: "signCharter", index: 0 },
+  chooseKeepsake: { type: "chooseKeepsake", id: "team" },
   shipIt: { type: "shipIt" },
   letThemGo: { type: "letThemGo" },
   startAgain: { type: "startAgain" },

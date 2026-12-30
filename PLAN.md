@@ -183,6 +183,20 @@ goes inward.
   should be the best moment in the game.
 - **Compute growth.** A short run of absurd upgrades ("The Sahara was not being
   used."). Keep it brief. The focus is depth, not size.
+- **Charters.** Once the studios have prestige they ship themselves, and from
+  then on the player has one job left: the Generator writes three drafts of a
+  charter for each new layer, and the player signs one. There are five kinds,
+  and each is one of the kinds of small studio, so the layer on the screen
+  turns into what was signed. Each borrows from something the screen shows:
+  Crunch from the patience of the bots, Greedy from their trust, Clean hands
+  pays the trust back and takes its time, Tiny trades numbers for training,
+  One hit sells the fun of the layer for compute. Which is best depends on how
+  long layers take right now, how wary and how well trained the bots are, how
+  many sit idle, and what is in the bank. The time spent reading is given
+  back, so reading costs nothing. With nobody at the screen, or after 45
+  seconds with no signature, the layer starts with a blank page: a plain
+  layer, and the wait is lost. The studios below mention their charter in
+  their messages, and the ones above count them.
 
 ### The ending
 
@@ -195,7 +209,21 @@ Final choice:
 
 - **Ship it.** Release this game. You restart one layer down with a permanent
   bonus, your achievements, and faster research. The title gains another ": The
-  Idle Game" each time.
+  Idle Game" each time. The new page is as plain as the first one, with one
+  card on it: you kept one thing from the last studio, and you say which.
+  - **Two of your people.** Two programmers and the staff list from the first
+    second. The studio above pays them for four minutes. After that they are
+    on your payroll, and goodwill starts lower.
+  - **The price list.** Price tags, the greed slider, and price psychology are
+    done before the first game.
+  - **One trick.** The daily bonus is built, and pays at once. A studio that
+    has it can't take the pledge, so this run is not a clean one.
+
+  The card is there until the first game ships. A run offers the keepsakes that
+  the player has not had yet. A later run also has its own words for the first
+  steps of the garage, the ones above know what was kept, and there is one
+  research that the first run never sees: ghost data, which shows the times of
+  the last run next to this one.
 - **Let them go.** Shut the servers down. The attention meter runs back to zero.
   The headlines show people going outside. The screen strips back to plain text,
   shows your final stats, and stops.
@@ -218,8 +246,9 @@ Final choice:
 | 3:45 | The ending |
 
 Phase 1 is active play. Phase 2 has stretches where leaving the tab for ten
-minutes is the right move. Phase 3 is mostly watching, with a few big
-decisions.
+minutes is the right move. Phase 3 is mostly watching until prestige, and
+from there to the ending there is a charter to sign every two to four
+minutes.
 
 ## Tech stack
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { phase2State, recursionState, revealedState, runFor, shipOne } from "../../tests/helpers";
+import { drawCharters } from "./charters";
 import { applyCommand, COMMAND_TYPES, type Command, canApply } from "./commands";
 import { ONE_OFFS, ONE_OFFS_BY_ID, REPEATABLES, REPEATABLES_BY_ID } from "./content";
 import {
@@ -24,6 +25,7 @@ import {
 } from "./content/ids";
 import { GEM_ITEMS } from "./content/platformDarkPatterns";
 import { EXPANSIONS, IDLE_DETECTION_ID, RECURSION_RESEARCH } from "./content/recursion";
+import { GHOST_ID } from "./content/research";
 import { RIVAL_STYLES } from "./content/rivals";
 import { FIX_SHARE, FORUM_COOLDOWN_SECONDS, HYPE_PER_POST } from "./content/work";
 import { dailyBonusInfo } from "./darkPatterns";
@@ -100,6 +102,8 @@ describe("commands", () => {
     { type: "cullIdlers" },
     { type: "setIdlePolicy", policy: "cull" },
     { type: "goDeeper" },
+    { type: "signCharter", index: 0 },
+    { type: "chooseKeepsake", id: "team" },
     { type: "shipIt" },
     { type: "letThemGo" },
     { type: "startAgain" },
@@ -147,6 +151,15 @@ const withPitch = () =>
     state.owned.buildServer = 1;
     state.resources.ideas = 1e9;
     state.pitch.offer = drawPitch(state);
+  });
+
+// The studios ship themselves, and three drafts wait for a signature.
+const withCharters = () =>
+  changed(recursionState(), (state) => {
+    state.flags.prestige = true;
+    state.recursion.depth = 3;
+    state.recursion.progress = 1;
+    state.recursion.charter.offer = drawCharters(state);
   });
 
 const WORKING: Record<Command["type"], Working> = {
@@ -250,6 +263,16 @@ const WORKING: Record<Command["type"], Working> = {
     { type: "setIdlePolicy", policy: "cull" },
   ],
   goDeeper: null,
+  signCharter: [withCharters, { type: "signCharter", index: 1 }],
+  chooseKeepsake: [
+    () =>
+      changed(revealedState(), ({ legacy }) => {
+        // Only a run after a shipped game has anything to keep.
+        legacy.runs = 1;
+        legacy.keepsakeOffer = ["team", "prices"];
+      }),
+    { type: "chooseKeepsake", id: "prices" },
+  ],
   shipIt: null,
   letThemGo: null,
   startAgain: null,
@@ -539,8 +562,10 @@ describe("purchases", () => {
       for (const id of ["code", "cash", "ideas", "data", "compute"] as const) {
         state.resources[id] = 1e12;
       }
-      // The research of phase 3 is not for sale yet. recursion.test.ts and the bots buy that.
+      // The research of phase 3 is not for sale yet. recursion.test.ts and the bots buy that. And
+      // one thing is only on the list in a run after a shipped game.
       const later = new Set([...RECURSION_RESEARCH, ...EXPANSIONS].map(({ id }) => id));
+      later.add(GHOST_ID);
       const wanted = ONE_OFFS.filter(
         ({ id }) => !later.has(id) && !skip.some((skipped) => skipped === id),
       );

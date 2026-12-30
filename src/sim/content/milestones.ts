@@ -10,6 +10,7 @@ import {
   SATELLITE_AFTER_SECONDS,
 } from "./generator";
 import { PRICE_TAGS_ID } from "./ids";
+import { keepsakeResearch, TEAM_BILL_LINE, TEAM_PAID_SECONDS } from "./keepsakes";
 import {
   DESIGN_AFTER_SECONDS,
   GENERATOR_AFTER_RESEARCH,
@@ -65,6 +66,8 @@ export const MILESTONES = [
     reveal: true,
     when: () => true,
     log: "You have a computer, a free evening, and an idea for an idle game.",
+    again:
+      "You have a computer, a free evening, and an idea for an idle game. It is the same idea.",
   },
   {
     id: "firstLine",
@@ -76,12 +79,14 @@ export const MILESTONES = [
     name: "20 lines",
     when: (state) => state.stats.codeWritten >= 20,
     log: "20 lines. There is a button. When you press it, a number goes up. You press it again.",
+    again: "20 lines. There is a button. It presses itself now. You press it anyway.",
   },
   {
     id: "code45",
     name: "45 lines",
     when: (state) => state.stats.codeWritten >= 45,
     log: "45 lines. The number can now go up by two. This is called depth.",
+    again: "45 lines. The number goes up by two. You know now what depth is. It is not this.",
   },
   {
     id: "shipRevealed",
@@ -89,12 +94,14 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.stats.codeWritten >= SHIP_REVEAL_CODE,
     log: "It almost runs. A bit more and it will be good enough to ship.",
+    again: "It almost runs. It almost ran last time too, and you shipped that.",
   },
   {
     id: "code100",
     name: "100 lines",
     when: (state) => state.stats.codeWritten >= 100,
     log: "100 lines. You add a slug. The slug does nothing. It is perfect.",
+    again: "100 lines. The slug is back. You did not add it. It is still perfect.",
   },
   {
     id: "firstGame",
@@ -107,12 +114,14 @@ export const MILESTONES = [
     name: "First player",
     when: (state) => state.stats.peakPlayers >= 1,
     log: "Someone is playing your game. You do not even know them.",
+    again: "Someone is playing your game. You have a feeling about how many more there will be.",
   },
   {
     id: "firstCash",
     name: "First $1 earned",
     when: (state) => state.stats.cashEarned >= 1,
     log: "You made a dollar. You are a professional now.",
+    again: "You made a dollar. Last time you ended up with all of them. It did not help.",
   },
   {
     id: "firstReview",
@@ -120,6 +129,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.stats.reviews >= 1,
     log: "Someone wrote a review. You read it nine times.",
+    again: "Someone wrote a review. You read it once. You have read it before.",
   },
   {
     id: "forumRevealed",
@@ -127,6 +137,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => secondsSince(state, "firstGame") >= 40,
     log: "Nobody knows your game exists. There are forums for that.",
+    again: "Nobody knows your game exists. Somebody one layer up does. That is not a player.",
   },
   {
     id: "coderRevealed",
@@ -134,12 +145,23 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.stats.cashEarned >= 4,
     log: "You find a script online that writes code. It wants money. Fair enough.",
+    again:
+      "The script that writes code is still online. It still wants money. It does not know you.",
+  },
+  {
+    // Only in a run that started with the two programmers from the last one.
+    id: "teamBill",
+    name: "The team's bill",
+    when: (state) =>
+      state.legacy.keepsake === "team" && state.time >= state.legacy.keptAt + TEAM_PAID_SECONDS,
+    log: TEAM_BILL_LINE,
   },
   {
     id: "firstCoder",
     name: "First auto coder",
     when: (state) => ownedCount(state, "autoCoder") >= 1,
     log: "The script writes a line by itself. You feel proud, and a little bit replaced.",
+    again: "The script writes a line by itself. You know where this ends. You buy another one.",
   },
   {
     id: "ideasRevealed",
@@ -147,6 +169,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => secondsSince(state, "firstCoder") >= 60,
     log: "With your hands free for a second, you have an idea. You write it on your arm.",
+    again: "You have an idea. It is on your arm already, from last time. You write over it.",
   },
   {
     id: "updatesRevealed",
@@ -154,6 +177,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.stats.gamesShipped >= 3 && secondsSince(state, "ideasRevealed") >= 30,
     log: "Your first players are getting bored. Maybe an update would bring them back.",
+    again: "Your first players are getting bored. They always do, about now.",
   },
   {
     id: "researchRevealed",
@@ -161,11 +185,14 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.stats.ideasHad >= 4 && secondsSince(state, "ideasRevealed") >= 75,
     log: "Your arm is full of ideas. It is time to do something with them.",
+    again: "Your arm is full of ideas. You know what most of them turn into.",
   },
   {
     id: "firstResearch",
     name: "First research",
-    when: (state) => researchCount(state) >= 1,
+    // Research that came along with a keepsake was not done in this run. It must not start the
+    // clocks of the things that show up some time after the first research.
+    when: (state) => researchCount(state) > keepsakeResearch(state),
   },
   {
     id: "greedRevealed",
@@ -179,6 +206,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => state.resources.bugs >= 12 && secondsSince(state, "firstResearch") >= 45,
     log: "Something moved in the code. Scripts do not check their work. You could fix it by hand.",
+    again: "Something moved in the code. It is the same something. You know it by name.",
   },
   {
     id: "goodwillRevealed",
@@ -186,6 +214,7 @@ export const MILESTONES = [
     reveal: true,
     when: (state) => secondsSince(state, "firstResearch") >= 145,
     log: "It turns out people have feelings about your studio. You start to keep track of them.",
+    again: "People have feelings about your studio again. This time you were waiting for it.",
   },
   {
     id: "programmersRevealed",
@@ -943,6 +972,17 @@ export const MILESTONES = [
     name: "Prestige for studios",
     reveal: true,
     when: (state) => hasFlag(state, "prestige"),
+  },
+  {
+    id: "chartersRevealed",
+    name: "The first charter to sign",
+    reveal: true,
+    when: (state) =>
+      state.recursion.charter.offer !== null ||
+      state.stats.chartersSigned + state.stats.chartersUnsigned > 0,
+    log: "The studios below turned out greedy, or tiny, or tired, all by themselves. The Generator can write that down before a layer starts. It has three drafts. It wants one signed. It says that part is your job.",
+    again:
+      "The Generator has three drafts for the next layer. You have signed these before. It did not keep your answers.",
   },
   {
     id: "depth5",

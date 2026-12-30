@@ -34,6 +34,7 @@ import {
   totalPlayers,
 } from "./rates";
 import {
+  charterMult,
   cyclesPerProcess,
   depthMult,
   engagementRate,
@@ -244,7 +245,8 @@ function cycleFactors(state: GameState, derived: Derived): Factor[] {
     return [];
   }
   const wary = waryMult(state.recursion.wary);
-  const known = fun(state) * skillMult(state) * depthMult(state.recursion.depth) * wary;
+  const charter = charterMult(state);
+  const known = fun(state) * skillMult(state) * depthMult(state.recursion.depth) * wary * charter;
   // Wariness fades for a long time. Once it is too small to show as a number, it is part of how
   // well they play, which is what it is. A line that says "times 1.00" explains nothing.
   const shown = wary <= WARY_SHOWN_BELOW;
@@ -254,6 +256,7 @@ function cycleFactors(state: GameState, derived: Derived): Factor[] {
     times("skill", skillMult(state) * (shown ? 1 : wary)),
     times("wary", shown ? wary : 1),
     times("depth", depthMult(state.recursion.depth)),
+    times("charter", charter),
     // What is left of a process's worth is what research added to it.
     times("research", known > 0 ? cyclesPerProcess(state, derived) / known : 1),
   ];

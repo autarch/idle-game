@@ -29,6 +29,8 @@ A browser idle game about a studio that makes idle games. `PLAN.md` is the desig
 | `just autoplay --policy casual --hours 2 --seed 1` | Bot run that prints milestone times |
 | `just autoplay --experiments` | Compares greed, crunch, and dark patterns over 6 seeds |
 | `just autoplay --ending ship` | Plays to the final choice, ships the game, and plays it again |
+| `just autoplay --ending ship --keep each` | Plays run 2 once for each keepsake, and once with none |
+| `just autoplay --experiments --phase 3 --charters` | Only the table of ways to sign charters |
 | `just autoplay --ending letGo` | Plays to the final choice, and then through the quiet ending |
 
 The default policy is `active`. A run goes on to the final choice of phase 3 and waits there, and
@@ -152,7 +154,10 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
     out.
   - `names.ts` makes every name. Game names are built from the shapes and word lists in
     `content/gameNames.ts`. `subjectOf(name)` and `followsOneOf(name, games)` say what a game is
-    about and if it is a sequel, so that reviews and the log can talk about it.
+    about and if it is a sequel, so that reviews and the log can talk about it. `themesNamed(name)`
+    says which themes a name talks about. A pitch with a theme gets its title from
+    `newPitchName` or from an old release that `fitsTheme`, so that a card never names another
+    theme than the one it lands in.
   - `reviews.ts` writes reviews: a whole line, a line in the voice of one kind of reviewer, or a
     claim about something that is true of the game with a detail or a last word after it. The parts
     are in `content/reviewParts.ts`. To make reviews react to something new, add a fact to
@@ -181,7 +186,35 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
   single habit beats the bot's mix in `just autoplay --experiments --phase 3`.
 - **Small studios**: `layerKind(state, layer)` picks a kind for each layer from a hash of its seed
   (`hashUnit` in `rng.ts`), so `layerView` is different for each layer, the same every time it is
-  drawn, and uses no random stream. The kinds are in `content/stackShape.ts`.
+  drawn, and uses no random stream. The kinds are in `content/stackShape.ts`. A layer with a
+  charter is of the kind that was signed for it.
+- **Charters** (`charters.ts`, `content/charters.ts`): once the studios ship themselves
+  (`stackShipsItself`), a layer at its wall does not go down by itself. `runCharters` draws three
+  of the five charters (kinds on the stream for rules, jokes on the stream for words) and waits
+  for `signCharter`. The charter of the deepest layer is `charterNow(state)`, and it changes what
+  a process is worth and costs, how fast they get bored, and how high the wall is
+  (`charterMult`, `processCost`, `boredomRate`, `novelty`, `wallWork`), for that layer only. What
+  it does at the start of the layer is in `startCharter` in `stack.ts`. `charterInfo(state)` has
+  everything for the UI, and `charterEffects` the numbers on a card.
+  - The wait: with the player there, the drafts wait `CHARTER_WAIT_SECONDS` and then the layer
+    starts plain, with no charter (`stats.chartersUnsigned`). With nobody there the same happens
+    once (`unseenDescents`), and at the next wall the drafts wait for the player with the clock
+    stopped. So time away is never better than sitting there and not signing.
+  - The time that the drafts lay there is given back after signing: the new layer does its work
+    twice for that long (`recursion.charter.owed`, spent in `runStack`). Reading must not cost
+    more than a good choice brings in. It is given back as time, because a number worked out in
+    the moment of signing would move with the sliders of that moment.
+  - No card may change with a flick of a control in the moment before it is signed, and neither
+    may the layer that comes of it. The compute of One hit goes by `computeRate`, which no slider
+    moves. Clean hands forgives only the wariness from when the drafts were drawn (`offer.wary`,
+    `waryAfterCharter`), so ending processes with the drafts on the table is not free. A test
+    flicks each control and compares the layers.
+  - `goDeeper` is refused once the studios ship themselves, so nobody can pay to skip the drafts.
+  - If you change the numbers, run `just autoplay --experiments --phase 3 --charters`. Signing by
+    the stack must beat signing the first draft by 5 to 10%, no single kind may beat it, and
+    never signing must be the slowest. `chartersAreAChoice` in `tests/recursion-choices.ts`
+    checks that. The bot's rule of thumb is `charterWorth` in `tools/recursionPlayer.ts`, and
+    `charters: "ahead"` plays each draft out on a copy to show how much there is to get.
 - **Past the last wall**: `recursion.beyond` is the next layer, out of sight. It fills with the
   cycles the stack captures, and each late message waits for it, or for `LATE_PATIENCE_SECONDS`.
 - **Away in phase 3**: a stack that ships itself goes down one layer at the most while the player
@@ -200,6 +233,23 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
   `played.ts` is the clock of this run, and it stops when the player lets them go. A later run
   shows `MilestoneDef.again` in the log in place of `log`, and gets `legacy.games` as the first
   games of the studios below. `repairEnding` in `save.ts` turns a damaged ending into no ending.
+- **Keepsakes** (`keepsakes.ts`, `content/keepsakes.ts`): `shipIt` leaves a card on the new page,
+  `legacy.keepsakeOffer`, and `chooseKeepsake` takes one thing from it. `takeKeepsake` does
+  everything a keepsake does at that moment, as plain facts: research that is owned with its flags,
+  staff on the books, a grudge. So a save needs nothing new, and loading never hands it out again.
+  The one rule that is not a fact is `coveredSalary`, which `derive` takes off the salaries for the
+  first minutes after the pick of the team (`legacy.keptAt`). The card closes when the first game
+  ships (`closeKeepsakes`), since up to then a late pick gets what an early one got. A run offers
+  what is not in `legacy.kept`, and the list starts over when fewer than two are left. `startAgain`
+  leaves no card. Research that came with a keepsake counts for `after(n)`, and it does not count as
+  the first research of the run (`keepsakeResearch`). If you add a keepsake or change one, run
+  `just autoplay --ending ship --keep each`: every one must be faster through phase 1 than none,
+  and none much faster than the others at the final choice.
+- **Ghost data** (`ghost.ts`): research that only a run after "Ship it" has. `shipIt` keeps the
+  times of all milestones in `legacy.lastMilestones`, and `ghostInfo(state)` puts this run next
+  to them, behind the flag `ghost`. Both are on the clock of the player: `state.playedAt` has
+  `timePlayed` at each milestone, where `state.milestones` has the time of the sim, and
+  `applyOffline` sets what was reached while away back to the moment the player left.
 - **UI**: `main.tsx` owns the state and redraws from the root at most 10 times per second. The state
   object is changed in place, so never use `memo`, or `useMemo` with the state as a dependency.
 
@@ -298,7 +348,8 @@ Change numbers in `content/`, then run `just autoplay --experiments`, the same w
 `--phase 3`, and `just test`. The pacing goals from `PLAN.md` are in `tests/pacing.test.ts`,
 `tests/platform-pacing.test.ts`, `tests/platform-choices.ts`, `tests/recursion-pacing.test.ts`, and
 `tests/recursion-choices.ts`. `tests/share-choices.test.ts` and `tests/pitch-choices.test.ts` check
-that the share for updates and the pitches are real choices. One change moves everything after it,
+that the share for updates and the pitches are real choices, and `chartersAreAChoice` in
+`tests/recursion-choices.ts` does the same for the charters. One change moves everything after it,
 so look at more than one seed. Two runs that differ in one small thing can end a few minutes
 apart, so a difference of 2% between two rows of a table is noise until more seeds agree.
 Every test that lets a bot play uses `BOT_TIMEOUT` from `tests/helpers.ts`.
@@ -306,6 +357,7 @@ Every test that lets a bot play uses `BOT_TIMEOUT` from `tests/helpers.ts`.
 Phases 1 and 2 are tuned to the exact order of random draws. A change to the sim that adds or moves
 a draw in those phases shifts every bot run, even if no number changed. `phase3Start` and `playOn`
 in `tools/experiments.ts` play phases 1 and 2 once and go on from there as often as needed,
+`prestigeStart` and `dealsFrom` go on to the moment of prestige and deal other drafts from there,
 `phase2Start` and `minutesInPhase2` do the same for phase 2, and
 `phase3State`, `recursionState`, and `finalChoiceState` in `tests/helpers.ts` are made-up states
 for unit tests.

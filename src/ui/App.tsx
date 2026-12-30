@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { FLAGS } from "../sim/content/flags";
 import { derive, legacySpeed } from "../sim/derived";
 import { gameTitle } from "../sim/endings";
+import { keepsakeInfo } from "../sim/keepsakes";
 import { reached } from "../sim/milestones";
 import { timePlayedInAll } from "../sim/played";
 import { studioRates } from "../sim/rates";
@@ -13,6 +14,8 @@ import { EngineHistory, PlayerHistory, StudioHistory } from "./history";
 import { useHotkeys } from "./hotkeys";
 import { visiblePanels } from "./panels";
 import { AdOverlay } from "./phase1/AdOverlay";
+import { Ghost } from "./phase1/Ghost";
+import { Keepsakes } from "./phase1/Keepsakes";
 import { PayAlert } from "./phase1/PayAlert";
 import { Popups } from "./phase1/Popups";
 import { Tutorial } from "./phase1/Tutorial";
@@ -96,6 +99,7 @@ function LegacyNote({ state }: { state: GameState }) {
   if (runs === 0 && released === 0) {
     return null;
   }
+  const { taken } = keepsakeInfo(state);
   const faster = Math.round((legacySpeed(state) - 1) * 100);
   return (
     <p class="legacy-note">
@@ -106,6 +110,7 @@ function LegacyNote({ state }: { state: GameState }) {
           : `You let them go ${released} times. `}
       {faster > 0 && `Everything is made ${faster}% faster. `}
       {achievements.length} achievements kept.
+      {taken !== null && ` You kept one thing: ${taken.name}.`}
     </p>
   );
 }
@@ -228,6 +233,7 @@ export function App(appProps: AppProps) {
       <header class="page-header">
         <h1 tabIndex={-1}>{gameTitle(state)}</h1>
         {hasFlag(state, "runTimer") && <RunTimer state={state} />}
+        {hasFlag(state, "ghost") && <Ghost state={state} />}
         {hasFlag(state, "fairPlay") && (
           <p class="fair-badge" title="You may tell people about it. You probably will.">
             <span aria-hidden="true">✓</span> No dark patterns. Not that we would mention it.
@@ -240,6 +246,7 @@ export function App(appProps: AppProps) {
       <main class="board">
         <div class="column actions">{panelsIn("actions")}</div>
         <div class="column center">
+          <Keepsakes state={state} game={game} />
           {hasFlag(state, "tutorial") && live && <Tutorial state={state} game={game} />}
           {panelsIn("always")}
           {hasTabs && <TabBar state={state} tabs={tabs} open={openTab} onOpen={setTab} />}

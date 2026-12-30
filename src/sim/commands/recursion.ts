@@ -1,6 +1,9 @@
+import { atCharterWall, signCharter } from "../charters";
+import type { KeepsakeId } from "../content/ids";
 import { SHARE_MAX } from "../content/split";
 import { derive } from "../derived";
 import { letThemGo, shipIt, startAgain } from "../endings";
+import { canTakeKeepsake, takeKeepsake } from "../keepsakes";
 import {
   canGoDeeper,
   canShipIt,
@@ -29,7 +32,12 @@ export type RecursionCommand =
   | { type: "cullIdlers" }
   | { type: "setIdlePolicy"; policy: IdlePolicy }
   | { type: "goDeeper" }
+  // Signs one of the drafts that the Generator made for the next layer, by its place in the list.
+  | { type: "signCharter"; index: number }
   | { type: "shipIt" }
+  // Picks the one thing from the last run that this one starts with, from the card that a
+  // shipped game leaves on the new page.
+  | { type: "chooseKeepsake"; id: KeepsakeId }
   | { type: "letThemGo" }
   | { type: "startAgain" };
 
@@ -86,6 +94,23 @@ export const recursionHandlers: CommandHandlers<RecursionCommand> = {
     apply: (state) => {
       pay(state, { compute: deeperCost(state) });
       descend(state, true);
+    },
+  },
+  signCharter: {
+    canApply: (state, { index }) =>
+      running(state) &&
+      // A damaged save can have drafts on the table of a stack that is at no wall.
+      atCharterWall(state) &&
+      Number.isInteger(index) &&
+      state.recursion.charter.offer?.options[index] !== undefined,
+    apply: (state, { index }) => {
+      signCharter(state, index);
+    },
+  },
+  chooseKeepsake: {
+    canApply: (state, { id }) => canTakeKeepsake(state, id),
+    apply: (state, { id }) => {
+      takeKeepsake(state, id);
     },
   },
   shipIt: {

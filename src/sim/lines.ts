@@ -1,3 +1,4 @@
+import { CHARTER_UNSIGNED_LINES, CHARTERS } from "./content/charters";
 import {
   AD_CLICK_LINES,
   AD_LINES,
@@ -9,7 +10,7 @@ import {
 import { type ChoiceDef, EVENTS, type EventDef } from "./content/events";
 import { LAYOFFS } from "./content/generator";
 import type { StaffId } from "./content/ids";
-import { PITCH_KIND_IDS, type PitchKindId } from "./content/ids";
+import { CHARTER_IDS, type CharterId, PITCH_KIND_IDS, type PitchKindId } from "./content/ids";
 import {
   CRUNCH_OFF_LINES,
   CRUNCH_ON_LINES,
@@ -96,6 +97,10 @@ const LISTS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   pitch: PITCH_KIND_IDS.map((id) => PITCHES[id].taken),
   pitchAuto: [PITCH_AUTO_LINES],
   pitchRedraw: [PITCH_REDRAW_LINES],
+  // One memory for the jokes on the drafts and one for what the log says about a signature.
+  charterText: CHARTER_IDS.map((id) => CHARTERS[id].texts),
+  charter: CHARTER_IDS.map((id) => CHARTERS[id].signed),
+  charterUnsigned: [CHARTER_UNSIGNED_LINES],
 };
 
 const memoryOf = (kind: string): number | undefined =>
@@ -247,6 +252,21 @@ export function pitchAutoLine(state: GameState, title: string): string {
 
 export function pitchRedrawLine(state: GameState): string {
   return say(state, "pitchRedraw", PITCH_REDRAW_LINES, {});
+}
+
+// The joke on a draft of a charter.
+export function charterText(state: GameState, kind: CharterId): string {
+  return say(state, "charterText", CHARTERS[kind].texts);
+}
+
+// What the log says when the player signs a charter. `studio` is the one on show in the new layer.
+export function charterLine(state: GameState, kind: CharterId, studio: string): string {
+  return say(state, "charter", CHARTERS[kind].signed, { studio });
+}
+
+// And when nobody signed, and the layer at this depth started without one.
+export function charterUnsignedLine(state: GameState, depth: number): string {
+  return say(state, "charterUnsigned", CHARTER_UNSIGNED_LINES, { depth: String(depth) });
 }
 
 export function adClickLine(state: GameState): string {

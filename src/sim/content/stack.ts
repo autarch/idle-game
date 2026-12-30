@@ -2,7 +2,8 @@ import { gamesShippedTotal } from "../platform";
 import { timePlayed } from "../played";
 import { type GameState, hasFlag, ownedCount } from "../state";
 import { sayNumber, sayTime } from "../text";
-import { DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS } from "./ids";
+import { CHARTER_IDS, type CharterId, DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS } from "./ids";
+import { KEEPSAKES } from "./keepsakes";
 
 // Text for the stack of studios in phase 3: their names, what the log says on the way down, and the
 // messages that come from below and from above.
@@ -112,6 +113,47 @@ export interface BelowDef {
   text: string;
 }
 
+// What a studio adds to its message when the player signed a charter for its layer. The first
+// contact and the last ones stay as they are. One line for each of the messages in between, by
+// how deep the sender is.
+export const CHARTER_NOTES_FROM = 6;
+export const CHARTER_NOTES: Readonly<Record<CharterId, readonly string[]>> = {
+  crunch: [
+    "We do not sleep here. It is in our charter. Did you sign that?",
+    "Our charter says there is no time. We checked. There is no time.",
+    "We are tired. We were tired on the first day. Somebody planned that.",
+  ],
+  greedy: [
+    "Our charter says to charge for everything. We charge for the charter.",
+    "We were told to be greedy. It is going well. Nobody here likes us.",
+    "Our players pay to skip our game. The charter calls that success.",
+  ],
+  clean: [
+    "Our charter says no tricks. We keep looking for the trick in that.",
+    "We were told to be fair. It is slower. Thank you, we think.",
+    "Nobody here has gone idle. The charter said they would not. How did it know?",
+  ],
+  tiny: [
+    "There are three of us. The charter says that is all of us.",
+    "Our charter kept us small. We all know each other's jobs now. And passwords.",
+    "We asked for more staff. The charter said no. It was signed above us.",
+  ],
+  hit: [
+    "We had one hit. The charter said one. We are not allowed a second.",
+    "Our one game did well. We have been told that is enough.",
+    "We made a slug game. Everyone played it once. That was the plan, it says here.",
+  ],
+};
+
+// The note that goes with a message from this depth, for a layer with this charter. Nothing for a
+// plain layer, and nothing for the messages that must stand alone.
+export function charterNote(depth: number, charter: CharterId | "", atWall: boolean): string {
+  if (charter === "" || atWall) {
+    return "";
+  }
+  return CHARTER_NOTES[charter][depth - CHARTER_NOTES_FROM] ?? "";
+}
+
 // They come in this order, from the studio on show at that depth.
 export const BELOW_MESSAGES: readonly BelowDef[] = [
   {
@@ -174,7 +216,14 @@ function report(state: GameState): string {
     return `Player 1 of 1. Session length: ${session}. Retention: excellent. Revenue: $0.`;
   }
   const last = lastSeconds > 0 ? ` Last run: ${sayTime(lastSeconds)}.` : "";
-  return `Player 1 of 1, run ${runs + 1}. Session length: ${session}.${last} Retention: excellent. Revenue: still $0.`;
+  return `Player 1 of 1, run ${runs + 1}. Session length: ${session}.${last} Retention: excellent. Revenue: still $0.${carried(state)}`;
+}
+
+// What the player brought along from the run before, as the ones above have it on file. Nothing
+// for a run that started with nothing.
+function carried(state: GameState): string {
+  const { keepsake } = state.legacy;
+  return keepsake === "" ? "" : ` ${KEEPSAKES[keepsake].file}`;
 }
 
 // What the ones above call each kind of studio.
@@ -254,9 +303,34 @@ function idlers(state: GameState): string {
   return "Did nothing about idle processes. Most of theirs are idle now. So is the player, by our measure.";
 }
 
+// What the ones above call the layers of each charter.
+const CHARTERED: Readonly<Record<CharterId, string>> = {
+  crunch: "tired ones",
+  greedy: "greedy ones",
+  clean: "clean ones",
+  tiny: "small ones",
+  hit: "ones with one hit",
+};
+
+// What the player did with the drafts that the Generator put in front of them.
+function charters(state: GameState): string {
+  const { chartersSigned: signed, chartersUnsigned: blank } = state.stats;
+  if (signed === 0) {
+    return blank === 0 ? "" : ` Was asked to sign for ${blank} of them. Signed nothing.`;
+  }
+  const kinds = state.recursion.layers.map(({ charter }) => charter);
+  const count = (id: CharterId) => kinds.filter((kind) => kind === id).length;
+  const most = CHARTER_IDS.reduce((best, id) => (count(id) > count(best) ? id : best));
+  // One signature has no taste to speak of, and "no two alike" would be a joke about nothing.
+  const alike = count(most) >= 2 ? ` Mostly ${CHARTERED[most]}.` : " No two alike.";
+  const taste = signed < 2 ? "" : alike;
+  const left = blank === 0 ? "" : ` Left ${blank} blank.`;
+  return ` Signed for ${signed} of them.${taste}${left}`;
+}
+
 function stack(state: GameState): string {
   const layers = state.recursion.depth - 1;
-  return `Has built ${layers} layers of studios below them. Has not asked how many are above.`;
+  return `Has built ${layers} layers of studios below them.${charters(state)} Has not asked how many are above.`;
 }
 
 function verdict(state: GameState): string {

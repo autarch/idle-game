@@ -52,6 +52,8 @@ export const FLAGS = [
   "leaderboard",
   // A clock that shows how long the player has been playing.
   "runTimer",
+  // Only in a run after "Ship it": the times of the last run next to this one. See ghostInfo().
+  "ghost",
   // The three that make a layer cheaper to run. The page gets coarser, redraws less often, and
   // loses the vowels in its headings.
   "lowResolution",

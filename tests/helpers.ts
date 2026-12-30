@@ -1,4 +1,5 @@
 import { applyCommand } from "../src/sim/commands";
+import { CHARTER_WAIT_SECONDS } from "../src/sim/content/charters";
 import { HUMANS } from "../src/sim/content/factory";
 import { THEME_IDS } from "../src/sim/content/ids";
 import { MILESTONES, type MilestoneId } from "../src/sim/content/milestones";
@@ -133,11 +134,16 @@ function makeFinalChoiceState(seed: number): GameState {
   state.recursion.progress = 1;
   // Nothing is said on the way down, so that a test can start the messages from the top.
   state.recursion.nextMessageAt = Infinity;
-  // Each tick takes the stack one layer down, since every layer starts at its wall here.
-  for (let depth = 1; depth < FINAL_DEPTH; depth++) {
+  // Every layer starts at its wall here, and the stack goes down as fast as it can. Nobody signs
+  // a charter on the way, so every layer is a plain one.
+  for (let i = 0; i < 4 * FINAL_DEPTH && state.recursion.depth < FINAL_DEPTH; i++) {
     tick(state, STEP);
     state.recursion.progress = 1;
+    if (state.recursion.charter.offer !== null) {
+      state.recursion.charter.waited = CHARTER_WAIT_SECONDS;
+    }
   }
+  state.stats.chartersUnsigned = 0;
   state.recursion.below = BELOW_MESSAGES.length;
   state.recursion.above = ABOVE_MESSAGES.length;
   state.recursion.nextMessageAt = 0;

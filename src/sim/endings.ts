@@ -10,6 +10,7 @@ import {
   TITLE_SUFFIX,
 } from "./content/endings";
 import { conduct } from "./content/stack";
+import { keepsakesAfter } from "./keepsakes";
 import { addLog } from "./log";
 import { timePlayed } from "./played";
 import { nextRandom } from "./rng";
@@ -80,6 +81,12 @@ export function shipIt(state: GameState): void {
     games: gamesToKeep(state),
     lastSeconds: timePlayed(state),
     lastConduct: conduct(state),
+    // The new page starts with a card: one thing from this run to keep.
+    keepsake: "",
+    ...keepsakesAfter(state.legacy.kept),
+    keptAt: 0,
+    // A save from before there was a clock for these has only the times of the sim.
+    lastMilestones: { ...state.milestones, ...state.playedAt },
   });
   // One layer down, the player is one of the studios on somebody's small screen. Those have a Write
   // code button that clicks itself.
@@ -105,5 +112,11 @@ export function startAgain(state: GameState): void {
     games: [],
     lastSeconds: 0,
     lastConduct: "",
+    // Nothing comes along, and nobody asks. This one starts as quiet as the first.
+    keepsake: "",
+    keepsakeOffer: [],
+    kept: [],
+    keptAt: 0,
+    lastMilestones: {},
   });
 }

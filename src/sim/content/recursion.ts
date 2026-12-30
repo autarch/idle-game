@@ -85,7 +85,7 @@ export const FINAL_DEPTH = 9;
 // takes more than the one above, but less than a layer adds, so each wall comes sooner than the
 // last. The numbers are set by hand, since the research on the way changes how much a layer adds.
 export const LAYER_WORK: readonly number[] = [
-  1.05e14, 7.6e14, 1.7e15, 3.8e15, 1.15e16, 3.7e16, 9.5e16, 2.5e17, 6e17,
+  1.05e14, 7.6e14, 1.7e15, 3.1e15, 1.15e16, 3.7e16, 1.5e17, 3.6e17, 6e17,
 ];
 // Going one layer down by hand, from depth 2 to 3. Each layer below costs more.
 export const DEEPER_COST = 8_000_000_000;
@@ -381,7 +381,7 @@ export const RECURSION_RESEARCH: readonly OneOffDef[] = [
     // Phase 1 has research called Prestige too. That one is for the players of the games.
     name: "Prestige for studios",
     description:
-      "A studio that hits its wall ships itself and starts again one layer down. The stack goes deeper without you. Your own game gets prestige too.",
+      "A studio that hits its wall ships itself and starts again one layer down. The Generator writes a charter for each new layer, and asks you to sign one. Your own game gets prestige too.",
     flavor: "The last feature. Every idle game gets there in the end.",
     cost: { compute: 12_000_000_000 },
     visibleWhen: (state) => reached(state, "prestigeRevealed"),

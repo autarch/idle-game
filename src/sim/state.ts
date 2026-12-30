@@ -3,7 +3,14 @@ import type { FlagId } from "./content/flags";
 import { AUTO_UPDATE_SHARE_START } from "./content/games";
 import { GOODWILL_START } from "./content/goodwill";
 import { GREED_START } from "./content/greed";
-import { type PitchKindId, STAFF_IDS, THEME_IDS, type ThemeId } from "./content/ids";
+import {
+  type CharterId,
+  type KeepsakeId,
+  type PitchKindId,
+  STAFF_IDS,
+  THEME_IDS,
+  type ThemeId,
+} from "./content/ids";
 import type { MilestoneId } from "./content/milestones";
 import { SPLIT_START } from "./content/split";
 import { textSeed } from "./rng";
@@ -238,6 +245,36 @@ export interface Layer {
   latest: string;
   nextReleaseAt: number;
   startedAt: number;
+  // The charter that the player signed for it, or "" for a layer that has none: the ones from
+  // before prestige, and the ones that nobody signed for.
+  charter: CharterId | "";
+}
+
+// One draft that the Generator puts in front of the player. What it does is worked out from the
+// kind, so the words here are only words.
+export interface CharterOption {
+  kind: CharterId;
+  text: string;
+}
+
+export interface CharterOffer {
+  options: CharterOption[];
+  // Sim time when the Generator asked.
+  at: number;
+  // How wary the crowd was when the Generator asked. A charter that forgives forgives this much
+  // and no more, so that ending processes with the drafts on the table is not free.
+  wary: number;
+}
+
+export interface CharterState {
+  // The drafts for the next layer. The stack waits at its wall while this is not null.
+  offer: CharterOffer | null;
+  // Seconds that the Generator has waited for a signature. The clock only runs while somebody
+  // could sign, or while the stack may still go down unseen. It is 0 with no drafts on the table.
+  waited: number;
+  // Seconds of reading that the signed layer still gets back. While this is above 0 the layer
+  // does its work twice. See signCharter.
+  owed: number;
 }
 
 export interface StackMessage {
@@ -293,6 +330,8 @@ export interface Recursion {
   autoClickDue: number;
   // The last two buttons are on the screen.
   choice: boolean;
+  // The charter that waits for a signature. See charters.ts.
+  charter: CharterState;
 }
 
 export const ENDING_STAGES = ["servers", "people", "strip", "stats", "over"] as const;
@@ -327,6 +366,18 @@ export interface Legacy {
   // conduct() in content/stack.ts has it. 0 and "" when there was none.
   lastSeconds: number;
   lastConduct: string;
+  // The one thing from the last run that this run started with, or "" for none. See keepsakes.ts.
+  keepsake: KeepsakeId | "";
+  // The ones that are on the card right now, for the player to pick one of. Empty when there is
+  // no card: before the game was shipped, after a pick, and once the first game of the run is out.
+  keepsakeOffer: KeepsakeId[];
+  // The ones that were picked in earlier runs and in this one. A run does not offer them again.
+  kept: KeepsakeId[];
+  // Sim time of the pick in this run. What a keepsake does for some minutes counts from here.
+  keptAt: number;
+  // When each milestone of the run before this one was reached, in seconds on the clock of that
+  // run (`playedAt`). Empty when there was none. The ghost data research shows this run against it.
+  lastMilestones: Record<string, number>;
 }
 
 export interface Headline {
@@ -416,6 +467,9 @@ export interface Stats {
   autoClicks: number;
   messagesFromBelow: number;
   messagesFromAbove: number;
+  // Charters the player signed, and layers that started without one because nobody did.
+  chartersSigned: number;
+  chartersUnsigned: number;
 }
 
 // What the words remember. Nothing in here ever changes a number of the game.
@@ -512,6 +566,9 @@ export interface GameState {
   legacy: Legacy;
   // Milestone id to the sim time it was first reached.
   milestones: Record<string, number>;
+  // The same, on the clock that the player sees: seconds at the screen, with time away left out.
+  // It can't be worked out later, since nobody knows afterwards how much of the time was away.
+  playedAt: Record<string, number>;
   // How many times each generated name was used, so that names stay unique for the whole run.
   usedNames: { games: Record<string, number>; people: Record<string, number> };
   // One counter for every kind of id, so an id is never used twice in a run.
@@ -582,6 +639,8 @@ function createStats(): Stats {
     autoClicks: 0,
     messagesFromBelow: 0,
     messagesFromAbove: 0,
+    chartersSigned: 0,
+    chartersUnsigned: 0,
   };
 }
 
@@ -624,6 +683,7 @@ function createRecursion(): Recursion {
     unseenDescents: 0,
     autoClickDue: 0,
     choice: false,
+    charter: { offer: null, waited: 0, owed: 0 },
   };
 }
 
@@ -689,8 +749,14 @@ export function createInitialState(seed: number): GameState {
       games: [],
       lastSeconds: 0,
       lastConduct: "",
+      keepsake: "",
+      keepsakeOffer: [],
+      kept: [],
+      keptAt: 0,
+      lastMilestones: {},
     },
     milestones: {},
+    playedAt: {},
     usedNames: { games: {}, people: {} },
     nextId: 1,
   };

@@ -2,6 +2,7 @@ import { render } from "preact";
 import { FLAGS } from "../../sim/content/flags";
 import { type GameState, hasFlag } from "../../sim/state";
 import {
+  charterReady,
   designWith,
   enterPhase2,
   enterPhase3,
@@ -71,6 +72,7 @@ const LATE_JUMPS: readonly [string, (state: GameState) => void][] = [
   ["depth 2", (state) => goToDepth(state, 2)],
   ["5", (state) => goToDepth(state, 5)],
   ["9", (state) => goToDepth(state, 9)],
+  ["charters", charterReady],
   ["past the last wall", pastTheLastWall],
   ["wary", makeWary],
   ...[0.02, 0.05, 0.1, 0.16, 0.22, 0.28, 0.33, 0.4, 0.5, 0.65, 0.85, 0.97].map(

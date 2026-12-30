@@ -121,7 +121,8 @@ export const STRIP_STEPS: readonly StripStep[] = [
   // Skipped frames can hardly be told from the grid of the low resolution, so they go as one.
   seen("frameSkip", "lowResolution"),
   unseen("prestige"),
-  seen("runTimer"),
+  // The times of the last run are next to the clock, and go with it.
+  seen("runTimer", "ghost"),
   seen("leaderboard"),
   unseen("autoClicker"),
   {

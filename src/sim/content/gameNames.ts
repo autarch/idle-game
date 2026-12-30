@@ -275,7 +275,9 @@ export const THEME_WORDS: Readonly<Record<ThemeId, ThemeWords>> = {
       "Sword/s",
       "Torch/es",
       "Mimic/s",
-      "Slime/s",
+      // Not slimes. A game called "More Slimes" reads like a swamp game, and it was a pitch
+      // for this theme.
+      "Gargoyle/s",
       "Rat/s",
       "Loot",
       "Trap/s",

@@ -1,13 +1,7 @@
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { FINAL_DEPTH } from "../../sim/content/recursion";
-import {
-  canGoDeeper,
-  deeperCost,
-  type LayerView,
-  layerViews,
-  stackShipsItself,
-} from "../../sim/recursion";
+import { canGoDeeper, deeperCost, type LayerView, layerViews } from "../../sim/recursion";
 import type { GameState } from "../../sim/state";
 import { costProgress } from "../afford";
 import { formatClock, formatCost, formatMoney, formatNumber, formatShare } from "../format";
@@ -16,6 +10,7 @@ import { CommandButton } from "../shared/CommandButton";
 import { NewTag } from "../shared/NewTag";
 import type { PanelProps } from "../types";
 import { label } from "../words";
+import { CharterSection, charterWaits } from "./Charters";
 import {
   TINY_CENTER_X,
   TINY_CENTER_Y,
@@ -91,7 +86,8 @@ function facts(state: GameState, view: LayerView): ComponentChildren {
 
 // The nested view. Each studio in the stack is a small copy of this game's own first screens, and
 // each one is drawn inside the one above it.
-export function StackPanel({ state, game }: PanelProps) {
+export function StackPanel(props: PanelProps) {
+  const { state, game } = props;
   const { depth, reported, layers } = state.recursion;
   const views = layerViews(state);
   const deepest = views.at(-1);
@@ -110,7 +106,7 @@ export function StackPanel({ state, game }: PanelProps) {
   // anything to follow, the one on show is as good as picked.
   const isPicked = (view: LayerView) => view.depth === top && (picked !== null || !canFollow);
   const off = shuttingDown && layers.length < depth - 1;
-  const asks = deepest !== undefined && canGoDeeper(state) && !stackShipsItself(state);
+  const asks = deepest !== undefined && canGoDeeper(state);
   const cost = { compute: deeperCost(state) };
   const opening = state.time - reachedAt(state, "depth2") < OPENING_SECONDS && !shuttingDown;
   const young =
@@ -130,6 +126,8 @@ export function StackPanel({ state, game }: PanelProps) {
               : "each one is a studio that one of your players runs"}
         </span>
       </h2>
+      {/* Above the studios, since it has a clock and they are taller than most screens. */}
+      <CharterSection {...props} />
       {!shuttingDown && (
         <nav class="depth-strip" aria-label="Look from depth">
           {views.map((view, index) => (
@@ -175,6 +173,7 @@ export function StackPanel({ state, game }: PanelProps) {
                 far={top - 2 + FAR_AFTER}
                 off={off}
                 young={young}
+                asks={asks || charterWaits(state)}
                 words={(text) => label(state, text)}
               />
             </div>

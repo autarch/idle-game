@@ -1,4 +1,6 @@
+import { CHARTERS, type CharterDef } from "./content/charters";
 import { HUMANS } from "./content/factory";
+import type { CharterId } from "./content/ids";
 import {
   BOREDOM_PER_SECOND,
   DEEPER_COST,
@@ -76,6 +78,13 @@ export function computeKeptRate(state: GameState, derived = derive(state)): numb
   return state.recursion.open ? splitCompute(state, "build", derived) : computeRate(state, derived);
 }
 
+// The charter that the deepest layer is run by, or nothing for a plain layer. The deepest layer is
+// the one that is being played, so this is the only charter that changes a number.
+export function charterNow(state: GameState): CharterDef | undefined {
+  const id = state.recursion.layers.at(-1)?.charter;
+  return id === undefined || id === "" ? undefined : CHARTERS[id];
+}
+
 // How many processes' worth of compute each layer below the first adds to the bill of one process.
 export function layerOverhead(derived: Derived): number {
   return LAYER_OVERHEAD * derived.overheadMult;
@@ -88,7 +97,9 @@ export function processCost(
   derived = derive(state),
   depth = state.recursion.depth,
 ): number {
-  return PROCESS_COST * (1 + layerOverhead(derived) * (depth - 1));
+  // A charter is for one layer. Asked about another depth, this is what a plain layer costs.
+  const charter = depth === state.recursion.depth ? (charterNow(state)?.costMult ?? 1) : 1;
+  return PROCESS_COST * (1 + layerOverhead(derived) * (depth - 1)) * charter;
 }
 
 // How many processes the compute for players can run.
@@ -119,6 +130,9 @@ export function fun(state: GameState): number {
 
 // How new this depth still is to the bots, from 1 down to 0. They do not get bored of what is new.
 export function novelty(state: GameState): number {
+  if (charterNow(state)?.novelty === false) {
+    return 0;
+  }
   return Math.exp(-Math.max(0, state.time - state.recursion.depthAt) / NOVELTY_SECONDS);
 }
 
@@ -131,7 +145,11 @@ export function jadedMult(jaded: number): number {
 export function boredomRate(state: GameState, derived = derive(state)): number {
   const jaded = jadedMult(state.recursion.jaded);
   const stale = (1 - novelty(state)) ** 2;
-  return (BOREDOM_PER_SECOND * stale * jaded * derived.boredomMult) / Math.max(FUN_MIN, fun(state));
+  const charter = charterNow(state)?.boredomMult ?? 1;
+  return (
+    (BOREDOM_PER_SECOND * stale * jaded * derived.boredomMult * charter) /
+    Math.max(FUN_MIN, fun(state))
+  );
 }
 
 // How well a crowd that is this wary plays, next to one that never saw a process ended.
@@ -149,10 +167,22 @@ export function skillMult(state: GameState): number {
   return SKILL_MIN + (1 - SKILL_MIN) * state.recursion.skill;
 }
 
+// What the charter of the deepest layer does to what a process is worth.
+export function charterMult(state: GameState): number {
+  return charterNow(state)?.engagementMult ?? 1;
+}
+
 // Cycles of attention that one playing process gives each second.
 export function cyclesPerProcess(state: GameState, derived = derive(state)): number {
   const { depth, wary } = state.recursion;
-  return fun(state) * skillMult(state) * waryMult(wary) * depthMult(depth) * derived.engagementMult;
+  return (
+    fun(state) *
+    skillMult(state) *
+    waryMult(wary) *
+    depthMult(depth) *
+    charterMult(state) *
+    derived.engagementMult
+  );
 }
 
 // Cycles of attention captured each second. This is the number that phase 3 is about.
@@ -169,6 +199,11 @@ export function layerWork(depth: number): number {
   return LAYER_WORK[index] ?? Infinity;
 }
 
+// The cycles that the deepest layer takes, as it is run right now. A charter can move its wall.
+export function wallWork(state: GameState): number {
+  return layerWork(state.recursion.depth) * (charterNow(state)?.workMult ?? 1);
+}
+
 // Has the deepest layer run out of players?
 export function atWall(state: GameState): boolean {
   return state.recursion.open && state.recursion.progress >= 1;
@@ -181,11 +216,11 @@ export function atWall(state: GameState): boolean {
 // grows: progress that goes with time to the power `growth` has a speed of growth * progress / time.
 // A steady speed has a growth of 1, and then this is what is left over the speed.
 export function secondsToWall(state: GameState, derived = derive(state)): number {
-  const { progress, depth, depthAt } = state.recursion;
+  const { progress, depthAt } = state.recursion;
   if (progress >= 1) {
     return 0;
   }
-  const speed = engagementRate(state, derived) / layerWork(depth);
+  const speed = engagementRate(state, derived) / wallWork(state);
   if (speed <= 0) {
     return Infinity;
   }
@@ -211,6 +246,14 @@ export function jadedAfterReengage(state: GameState): number {
 // How wary the ones that are left are right after all the idle ones were ended.
 export function waryAfterCull(state: GameState): number {
   return Math.min(WARY_MAX, state.recursion.wary + WARY_PER_CULL * idleShare(state));
+}
+
+// How wary they are right after a layer starts with this charter. A charter that forgives only
+// forgives what was there when its draft was written (`forgivable`). What came after that is from
+// processes that were ended with the draft on the table, and it stays.
+export function waryAfterCharter(wary: number, def: CharterDef, forgivable = wary): number {
+  const added = Math.min(WARY_MAX, wary + def.waryAdd);
+  return added - Math.min(added, Math.max(0, forgivable)) * (1 - def.waryKept);
 }
 
 // What each of the two things that can be done about the idle ones costs, in numbers that the
@@ -248,14 +291,23 @@ export function deeperCost(state: GameState): number {
   return Math.ceil(DEEPER_COST * DEEPER_COST_GROWTH ** Math.max(0, state.recursion.depth - 2));
 }
 
-// Is there a layer that waits for the player to say yes? The first one is research, not this.
-export function canGoDeeper(state: GameState): boolean {
-  const { depth, open } = state.recursion;
-  return open && state.ending === null && depth >= 2 && depth < FINAL_DEPTH && atWall(state);
-}
-
 // Studios that hit the wall ship themselves, once the player's studio has invented prestige.
 export const stackShipsItself = (state: GameState): boolean => hasFlag(state, "prestige");
+
+// Is there a layer that waits for the player to say yes, and to pay for it? The first one is
+// research, not this. A stack that ships itself does not wait for that. It waits for a signature
+// on a charter, and paying to get past the drafts would be a way around the choice.
+export function canGoDeeper(state: GameState): boolean {
+  const { depth, open } = state.recursion;
+  return (
+    open &&
+    state.ending === null &&
+    depth >= 2 &&
+    depth < FINAL_DEPTH &&
+    atWall(state) &&
+    !stackShipsItself(state)
+  );
+}
 
 export const idlePolicyUnlocked = (state: GameState): boolean =>
   ownedCount(state, IDLE_DETECTION_ID) > 0;
@@ -282,10 +334,14 @@ export interface LayerView {
   // Its first game, and the one it shipped last.
   game: string;
   latest: string;
-  // What kind of studio it is, and a line about that for the small screen. No two layers next to
-  // each other are the same kind, and their numbers differ with it.
+  // What kind of studio it is, and a line about that for the small screen. Their numbers differ
+  // with it. No two layers next to each other get the same kind by themselves, and a layer with
+  // a charter is of the kind that was signed, whatever its neighbours are.
   kind: LayerKind;
   note: string;
+  // The charter that the player signed for it, or "" for none. A layer with a charter is of the
+  // kind that the charter says.
+  charter: CharterId | "";
   // How far it is on the way to its wall, from 0 to 1.
   progress: number;
   // Which phase of its own game the studio is in.
@@ -324,12 +380,17 @@ function layerSeed(layer: Layer): number {
   return hashText(`${layer.owner}/${layer.studio}`);
 }
 
-// What kind of studio a layer is. The kinds take turns on the way down, and where the turn starts
-// depends on the first studio of this stack.
+// What kind of studio a layer is. One that the player signed a charter for is what the charter
+// says. The rest turned out some way by themselves: their kinds take turns on the way down, and
+// where the turn starts depends on the first studio of this stack.
 export function layerKind(state: GameState, layer: Layer): LayerKindDef {
   const first = state.recursion.layers[0];
   if (first === undefined || layer.depth <= first.depth) {
     return LAYER_KIND_FIRST;
+  }
+  const signed = LAYER_KINDS.find(({ id }) => id === layer.charter);
+  if (signed !== undefined) {
+    return signed;
   }
   const turn = Math.floor(hashUnit(layerSeed(first)) * LAYER_KINDS.length) + layer.depth;
   return LAYER_KINDS[turn % LAYER_KINDS.length] ?? LAYER_KIND_FIRST;
@@ -376,6 +437,7 @@ export function layerView(state: GameState, layer: Layer): LayerView {
     latest: layer.latest,
     kind: kind.id,
     note: kind.note,
+    charter: layer.charter,
     progress,
     phase: route < LAYER_PHASE2_AT ? 1 : route < LAYER_PHASE3_AT ? 2 : 3,
     code: Math.floor(LAYER_CODE_START * (10 ** (codeDigits * route) - 1) + clicksPerSecond * age),
@@ -394,7 +456,7 @@ export function layerView(state: GameState, layer: Layer): LayerView {
     cashDead: route >= LAYER_PHASE3_AT,
     hasGenerator,
     atWall: progress >= 1,
-    asksDeeper: layer.depth === deepest && canGoDeeper(state) && !stackShipsItself(state),
+    asksDeeper: layer.depth === deepest && canGoDeeper(state),
     speed: LAYER_SPEED ** (layer.depth - 1),
     studios,
   };

@@ -16,6 +16,7 @@ import {
   SEQUEL_FLOOD,
   TIE_IN_GRUDGE,
 } from "./content/pitches";
+import { fitsTheme, themeSubjects, themesNamed } from "./names";
 import { applyOffline } from "./offline";
 import {
   drawPitch,
@@ -29,6 +30,7 @@ import {
 } from "./pitches";
 import { designCoverage, secondsOfIncome, settledPlayers, themeAppeal } from "./platform";
 import { codeRate, ideaRate } from "./rates";
+import { nextRandom } from "./rng";
 import { deserialize, serialize } from "./save";
 import type { GameState, PitchOption } from "./state";
 import { MAX_STEP, STEP, tick } from "./tick";
@@ -543,6 +545,113 @@ describe("pitches", () => {
         expect(flicked.pitch.offer?.options.map(({ kind, theme }) => [kind, theme])).toEqual(
           plain.pitch.offer?.options.map(({ kind, theme }) => [kind, theme]),
         );
+      }
+    });
+  });
+
+  describe("the title of an idea with a theme", () => {
+    // A studio whose releases are named after other themes as often as not, the way knock-offs of
+    // a rival's hit are.
+    function mixedUp(): GameState {
+      const state = studio();
+      const names = [
+        "More Rockets Vol. 8525",
+        "Not Turnip Tycoon",
+        "Swamp Clicker 2",
+        "Idle Robots: Zero",
+        "Goblin Garden",
+        "Frogs, Again",
+        "Cat Empire",
+        "The Last Gadget",
+      ];
+      state.portfolio.recent = THEME_IDS.flatMap((theme, at) =>
+        names.map((name, index) => ({
+          id: 1000 + at * names.length + index,
+          time: state.time,
+          name,
+          theme,
+        })),
+      );
+      for (const [index, theme] of THEME_IDS.entries()) {
+        state.portfolio.themes[theme].players = 1000 * (index + 1);
+      }
+      return state;
+    }
+
+    it("never talks about another theme than the one it lands in", () => {
+      const state = mixedUp();
+      let seen = 0;
+      for (let i = 0; i < 400; i++) {
+        // Each theme gets its turn at being the biggest, which is where a sequel goes.
+        const big = THEME_IDS[i % THEME_IDS.length] ?? "cats";
+        state.portfolio.themes[big].players = 1e6 + i;
+        for (const { kind, theme, title } of drawPitch(state).options) {
+          if (theme === null) {
+            continue;
+          }
+          seen += 1;
+          expect(["sequel", "newGenre"]).toContain(kind);
+          expect(
+            themesNamed(title).filter((named) => named !== theme),
+            title,
+          ).toEqual([]);
+        }
+      }
+      expect(seen).toBeGreaterThan(300);
+    });
+
+    it("still takes the name of an old game for a sequel, when one fits", () => {
+      const state = mixedUp();
+      state.portfolio.themes.dungeons.players = 1e9;
+      const titles = new Set<string>();
+      for (let i = 0; i < 200; i++) {
+        for (const { kind, title } of drawPitch(state).options) {
+          if (kind === "sequel") {
+            titles.add(title);
+          }
+        }
+      }
+      expect([...titles].some((title) => title.includes("Goblin Garden"))).toBe(true);
+      expect([...titles].some((title) => title.includes("Rockets"))).toBe(false);
+    });
+
+    it("gets a name from the words of its theme when there is no game to follow", () => {
+      const state = studio();
+      state.portfolio.recent = [];
+      const named = new Set<string>();
+      for (let i = 0; i < 300; i++) {
+        for (const { kind, theme, title } of drawPitch(state).options) {
+          if (kind === "newGenre" && theme !== null) {
+            expect(fitsTheme(title, theme), title).toBe(true);
+            for (const id of themesNamed(title)) {
+              named.add(id);
+            }
+          }
+        }
+      }
+      // Most of them say which theme they are for.
+      expect(named.size).toBeGreaterThanOrEqual(3);
+    });
+
+    it("takes nothing from the stream for rules", () => {
+      // Two draws for each idea, as before the titles were made to fit: one for its kind and one
+      // for the theme of a new genre. The bots of phases 1 and 2 depend on that count.
+      for (const state of [studio(), mixedUp()]) {
+        const counted = structuredClone(state);
+        drawPitch(state);
+        for (let i = 0; i < 2 * PITCH_OPTIONS; i++) {
+          nextRandom(counted);
+        }
+        expect(state.rng).toBe(counted.rng);
+      }
+    });
+
+    it("has no word that two themes share", () => {
+      for (const theme of THEME_IDS) {
+        for (const { one, many } of themeSubjects(theme)) {
+          expect(themesNamed(one), one).toEqual([theme]);
+          expect(themesNamed(many), many).toEqual([theme]);
+        }
       }
     });
   });

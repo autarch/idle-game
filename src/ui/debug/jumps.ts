@@ -1,4 +1,4 @@
-import { applyCommand } from "../../sim/commands";
+import { applyCommand, type Command } from "../../sim/commands";
 import { ONE_OFFS } from "../../sim/content";
 import { EVENT_ANSWER_SECONDS, EVENTS } from "../../sim/content/events";
 import { HUMANS } from "../../sim/content/factory";
@@ -282,15 +282,34 @@ export function goToDepth(state: GameState, depth: number): void {
     }
     recursion.progress = 1;
     tick(state, STEP);
-    if (state.recursion.depth < depth && !applyCommand(state, { type: "goDeeper" })) {
+    // Once the studios ship themselves, the only way down is to sign for the next one.
+    const down: Command = state.recursion.charter.offer
+      ? { type: "signCharter", index: 0 }
+      : { type: "goDeeper" };
+    if (state.recursion.depth < depth && !applyCommand(state, down)) {
       state.resources.compute += 1e12;
-      applyCommand(state, { type: "goDeeper" });
+      applyCommand(state, down);
     }
     run(state, 2);
   }
   recursion.nextMessageAt = Number.isFinite(next) ? next : state.time;
   reveal(state, "belowFirst");
   state.resources.compute += 2e10;
+}
+
+// Three drafts on the table. Each press puts down new ones, and the layer goes on from there.
+export function charterReady(state: GameState): void {
+  if (state.recursion.depth < 4) {
+    goToDepth(state, 4);
+  }
+  if (state.recursion.depth >= FINAL_DEPTH) {
+    return;
+  }
+  buy(state, "studioPrestige");
+  state.recursion.charter.offer = null;
+  state.recursion.charter.waited = 0;
+  state.recursion.progress = 1;
+  tick(state, STEP);
 }
 
 // The last layer that can be seen is done, and the one below it has begun to fill.

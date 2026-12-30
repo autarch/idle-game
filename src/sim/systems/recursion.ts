@@ -1,3 +1,4 @@
+import { runCharters } from "../charters";
 import {
   ABOVE_FIRST_GAP_SECONDS,
   ABOVE_GAP_SECONDS,
@@ -11,10 +12,15 @@ import {
   SKILL_PER_SECOND,
   SPAWN_PER_SECOND,
   STUDIO_SIMULATOR_ID,
-  UNSEEN_DESCENTS_MAX,
   WARY_SECONDS,
 } from "../content/recursion";
-import { ABOVE_MESSAGES, BELOW_MESSAGES, LAST_WALL_LINE, WALL_LINE } from "../content/stack";
+import {
+  ABOVE_MESSAGES,
+  BELOW_MESSAGES,
+  charterNote,
+  LAST_WALL_LINE,
+  WALL_LINE,
+} from "../content/stack";
 import type { Derived } from "../derived";
 import { addLog } from "../log";
 import { codePerClick } from "../rates";
@@ -26,12 +32,12 @@ import {
   idlePolicyUnlocked,
   idleShare,
   layerPeople,
-  layerWork,
   pastLastWall,
   processRoom,
   reengageCost,
   splitCompute,
   stackShipsItself,
+  wallWork,
 } from "../recursion";
 import { canAfford, gainCode, gainCompute } from "../resources";
 import {
@@ -103,7 +109,13 @@ function runStack(state: GameState, dt: number, derived: Derived): void {
   if (recursion.progress >= 1) {
     return;
   }
-  recursion.progress = Math.min(1, recursion.progress + cycles / layerWork(recursion.depth));
+  // A layer that was signed for gets the time back that its drafts lay on the table: it does its
+  // work twice for that long. See signCharter.
+  const { charter } = recursion;
+  const twice = Math.min(charter.owed, dt);
+  charter.owed -= twice;
+  const work = cycles * (1 + (dt > 0 ? twice / dt : 0));
+  recursion.progress = Math.min(1, recursion.progress + work / wallWork(state));
   if (recursion.progress < 1 || recursion.depth < 2) {
     return;
   }
@@ -132,18 +144,10 @@ export const recursionSystem: System = {
       descend(state, true);
     }
     // A layer at its wall ships the next one by itself, once the studio has invented prestige.
-    // With nobody at the screen it does that once and then waits at the next wall. The way down is
-    // the best part, and a player who went for lunch at depth 4 should not come back to depth 9.
-    if (
-      recursion.progress >= 1 &&
-      recursion.depth >= 2 &&
-      recursion.depth < FINAL_DEPTH &&
-      stackShipsItself(state) &&
-      recursion.unseenDescents < UNSEEN_DESCENTS_MAX
-    ) {
-      descend(state, false);
-      recursion.unseenDescents += presence === "player" ? 0 : 1;
-    }
+    // It asks for a charter first. With nobody at the screen it goes down once, without one, and
+    // then waits at the next wall. The way down is the best part, and a player who went for lunch
+    // at depth 4 should not come back to depth 9.
+    runCharters(state, dt, presence);
     gainCompute(state, splitCompute(state, "build", derived) * dt);
     runProcesses(state, dt, derived);
     runIdlePolicy(state, derived);
@@ -199,7 +203,11 @@ export const messagesSystem: System = {
         return;
       }
       const people = sayNumber(layerPeople(below.depth));
-      sendFromBelow(state, below.depth, fill(below.text, { people }));
+      // A studio that was given a charter has something to say about it.
+      const charter = recursion.layers.find(({ depth }) => depth === below.depth)?.charter ?? "";
+      const note = charterNote(below.depth, charter, below.atWall === true);
+      const text = fill(below.text, { people });
+      sendFromBelow(state, below.depth, note === "" ? text : `${text} ${note}`);
       recursion.reported = Math.max(recursion.reported, below.reported ?? 0);
       const last = recursion.below >= BELOW_MESSAGES.length;
       const gap = last ? ABOVE_FIRST_GAP_SECONDS : late ? LATE_GAP_SECONDS : BELOW_GAP_SECONDS;

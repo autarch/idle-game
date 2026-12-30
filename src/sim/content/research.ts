@@ -2,6 +2,12 @@ import { type GameState, ownedCount, reached } from "../state";
 import { DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS, PLEDGE_ID, PRICE_TAGS_ID } from "./ids";
 import type { OneOffDef } from "./types";
 
+// The research that only a later run has.
+export const GHOST_ID = "ghostData";
+// Is there a run before this one that left its times?
+export const hasGhost = (state: GameState): boolean =>
+  state.legacy.runs > 0 && Object.keys(state.legacy.lastMilestones).length > 0;
+
 export function researchCount(state: GameState): number {
   return RESEARCH.reduce((sum, def) => sum + ownedCount(state, def.id), 0);
 }
@@ -73,6 +79,18 @@ export const RESEARCH: readonly OneOffDef[] = [
     },
     flags: ["color"],
     log: "You discover color. Was it like this the whole time?",
+  },
+  {
+    // Only in a run after "Ship it". The last run left its times behind, and nothing else.
+    id: GHOST_ID,
+    name: "Ghost data",
+    description:
+      "Shows the times of your last run next to this one, and how far ahead or behind you are.",
+    flavor: "You are racing someone. They had your name.",
+    cost: { ideas: 10 },
+    visibleWhen: (state) => hasGhost(state) && after(1)(state),
+    flags: ["ghost"],
+    log: "You find the logs of the last studio. Every step has a time on it. You are racing a ghost. It is you.",
   },
   {
     id: "tooltips",

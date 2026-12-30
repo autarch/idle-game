@@ -544,6 +544,38 @@ export function newReleaseName(state: GameState, theme: ThemeId): string {
   });
 }
 
+// Where the label of each theme or one of its subjects shows up in a name as a word of its own.
+const THEME_PATTERNS = forEachTheme<RegExp>((id) => {
+  const words = [
+    THEME_WORDS[id].label,
+    ...THEME_SUBJECTS[id].flatMap(({ one, many }) => [many, one]),
+  ].toSorted((a, b) => b.length - a.length);
+  return new RegExp(`(?:^|[^A-Za-z])(?:${words.join("|")})(?![a-z])`);
+});
+
+// The subjects of a theme, for tests.
+export const themeSubjects = (theme: ThemeId): readonly Subject[] => THEME_SUBJECTS[theme];
+
+// The themes that a name talks about, going by the words in it.
+export const themesNamed = (name: string): ThemeId[] =>
+  THEME_IDS.filter((id) => THEME_PATTERNS[id].test(name));
+
+// Can a game of this theme have this name on a card that says where it will land? A name that
+// talks about no theme can. One that talks about another theme can't, such as a knock-off of a
+// hit from over there.
+export const fitsTheme = (name: string, theme: ThemeId): boolean =>
+  themesNamed(name).every((id) => id === theme);
+
+// The name on a pitch for a game in this theme. It is made from the theme's own words and the
+// plain shapes, with no knock-offs and no follow-ups, so that the title says where the game goes.
+export function newPitchName(state: GameState, theme: ThemeId): string {
+  const words = THEMED_WORDS[theme];
+  return unique(state, words, () => {
+    const draft = shaped(state, NAME_SHAPES, words);
+    return draft !== undefined && fitsTheme(draft.name, theme) ? draft : undefined;
+  });
+}
+
 // The name of a game that everyone is playing, by a rival. Each kind of rival has a way with names.
 export function newRivalHitName(state: GameState, rival: Pick<Rival, "style" | "theme">): string {
   const words = THEMED_WORDS[rival.theme];

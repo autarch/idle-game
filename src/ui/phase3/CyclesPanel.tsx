@@ -1,4 +1,6 @@
+import { charterInfo } from "../../sim/charters";
 import { FINAL_DEPTH, LAYER_ENGAGEMENT } from "../../sim/content/recursion";
+import type { Derived } from "../../sim/derived";
 import { reached } from "../../sim/milestones";
 import {
   atWall,
@@ -6,7 +8,6 @@ import {
   engagementRate,
   pastLastWall,
   secondsToWall,
-  stackShipsItself,
   waryMult,
 } from "../../sim/recursion";
 import { type GameState, hasFlag } from "../../sim/state";
@@ -17,6 +18,7 @@ import { TopLineTip, useTips } from "../shared/TopLineTip";
 import { trendText } from "../trend";
 import type { PanelProps } from "../types";
 import { label } from "../words";
+import { charterName } from "./Charters";
 
 // How far the first bots must be before the page guesses when they are done. They start slowly and
 // speed up a lot, so an early guess would be ten times too long, and somebody might believe it.
@@ -25,7 +27,7 @@ const GUESS_FROM = 0.2;
 const LONGEST_GUESS_SECONDS = 3 * 3600;
 
 // What stands between the deepest layer and its wall, in words.
-function wallText(state: GameState, wait: number): string {
+function wallText(state: GameState, derived: Derived, wait: number): string {
   const { depth } = state.recursion;
   if (state.ending !== null) {
     return "The servers are stopping.";
@@ -37,8 +39,9 @@ function wallText(state: GameState, wait: number): string {
     if (depth >= FINAL_DEPTH) {
       return "Everyone down there is playing. It did not ask you for anything.";
     }
-    return stackShipsItself(state)
-      ? "Everyone down there is playing. It is shipping itself."
+    const { unsignedIn } = charterInfo(state, derived);
+    return unsignedIn !== null
+      ? `Everyone down there is playing. The next layer needs a charter from you, or it starts plain in ${formatClock(Math.ceil(unsignedIn))}.`
       : "Everyone down there is playing. It is waiting for you.";
   }
   if (depth === 1 && state.recursion.progress < GUESS_FROM && Number.isFinite(wait)) {
@@ -61,6 +64,7 @@ export function CyclesPanel(props: PanelProps) {
   const rate = engagementRate(state, derived);
   const each = cyclesPerProcess(state, derived);
   const hasWall = reached(state, "wallMeterRevealed");
+  const charter = charterName(state);
   const past = studioHistory.whole("cycles");
   const show = (value: number) => formatNumber(state, value);
   const meter = (
@@ -100,6 +104,7 @@ export function CyclesPanel(props: PanelProps) {
           <p class="split-line">
             <b>
               {depth === 1 ? "Games they have played" : `Depth ${depth}`}
+              {charter !== undefined && ` (${charter})`}
               <NewTag state={state} since="wallMeterRevealed" />
             </b>
             <span class="figure">
@@ -116,7 +121,7 @@ export function CyclesPanel(props: PanelProps) {
           >
             <span style={{ transform: `scaleX(${progress})` }} />
           </span>
-          <p class="muted wall-text">{wallText(state, secondsToWall(state, derived))}</p>
+          <p class="muted wall-text">{wallText(state, derived, secondsToWall(state, derived))}</p>
           {/* What it is has no name on purpose. The one thing the player must see is that it
               fills with what they capture, so that the split and the idle ones still matter. */}
           {pastLastWall(state) && state.ending === null && (

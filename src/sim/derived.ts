@@ -1,5 +1,6 @@
 import { ONE_OFFS, REPEATABLES } from "./content";
 import { LEGACY_RUNS_COUNTED, LEGACY_SPEED_PER_RUN } from "./content/legacy";
+import { coveredSalary } from "./keepsakes";
 import { type GameState, ownedCount } from "./state";
 
 // Rates and multipliers worked out from what the player owns. They are never saved, so changing a
@@ -119,6 +120,9 @@ export function derive(state: GameState): Derived {
       def.effect?.(derived, count);
     }
   }
+  // Not an effect of anything that is owned: for a while, the two who came along are paid from
+  // above.
+  derived.salaryPerSecond = Math.max(0, derived.salaryPerSecond - coveredSalary(state));
   // A game that was shipped before runs faster all the way through. The rest of what is left of
   // earlier runs is in endings.ts.
   const speed = legacySpeed(state);

@@ -129,6 +129,7 @@ export const FACTOR_LABELS = {
   skill: "How well they play",
   wary: "They saw the idle ones ended",
   depth: "Layers below",
+  charter: "The charter of this layer",
 } as const;
 export type FactorLabel = keyof typeof FACTOR_LABELS;
 
