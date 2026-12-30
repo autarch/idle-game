@@ -150,6 +150,7 @@ export function StackPanel(props: PanelProps) {
               type="button"
               class="depth-chip depth-follow"
               aria-pressed={picked === null}
+              title="Keep the view on the newest layers as the stack goes deeper."
               onClick={() => setPicked(null)}
             >
               Follow

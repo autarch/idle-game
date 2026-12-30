@@ -255,6 +255,8 @@ describe("the stack", () => {
     expect(html.match(/aria-current="true"/g)).toHaveLength(1);
     // Nobody picked it, so only Follow is pressed.
     expect(html.match(/depth-[a-z ]*"[^>]*aria-pressed="true"/g)).toHaveLength(1);
+    // The one button in the row that is not a depth says what it is for.
+    expect(html).toMatch(/depth-follow"[^>]*title="Keep the view on the newest layers/);
   });
 
   it("says what kind of studio each one is, and draws it that way", () => {

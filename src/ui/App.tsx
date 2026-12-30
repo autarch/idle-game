@@ -10,6 +10,7 @@ import { type GameState, hasFlag } from "../sim/state";
 import { endingAt, strippedPast } from "./ending";
 import { momentOf, useMomentFocus } from "./focus";
 import { formatTimer } from "./format";
+import { useFullNumbers } from "./fullNumbers";
 import { EngineHistory, PlayerHistory, StudioHistory } from "./history";
 import { useHotkeys } from "./hotkeys";
 import { visiblePanels } from "./panels";
@@ -163,6 +164,7 @@ export function App(appProps: AppProps) {
   studioHistory.sample(state, rates);
   const live = state.ending === null;
   useHotkeys(root, hasFlag(state, "hotkeys") && prefs.hotkeys && live);
+  useFullNumbers(root);
   useMomentFocus(root, state, momentOf(state, newRun, justShipped));
   // The quiet ending makes no sound at all, from the first moment.
   useSound(root, state, hasFlag(state, "sound") && !prefs.muted && live);
