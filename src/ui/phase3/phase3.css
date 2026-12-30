@@ -1055,11 +1055,6 @@
     inset: auto 0 calc(var(--ticker) + env(safe-area-inset-bottom));
   }
 
-  /* The last line of the log has the same place. What comes from below is rarer. */
-  .app:has(.from-below) .phone-ticker {
-    display: none;
-  }
-
   .app.phase-3 {
     padding-bottom: calc(3rem + var(--from-below, 0px));
   }

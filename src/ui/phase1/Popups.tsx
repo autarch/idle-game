@@ -20,6 +20,8 @@ export function Popups({ state, game, derived }: PanelProps) {
   const { nag } = dailyBonusInfo(state, derived);
   return (
     <div class="popups">
+      {/* On a wide screen a stack in the corner. On others a row in the place of the ticker, where
+          there is never a button. */}
       <div role="status">
         {toasts.map(({ id, name, description }) => (
           <div key={id} class="popup toast">

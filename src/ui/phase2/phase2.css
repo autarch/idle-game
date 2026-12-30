@@ -1274,11 +1274,6 @@
     width: auto;
     transform: none;
   }
-
-  /* A higher stack would reach the research. What was earned is in the log anyway. */
-  .app:not(.phase-1) .corner:has(.notification:nth-child(2)) .toast {
-    display: none;
-  }
 }
 
 .app:not(.phase-1) .toast {
@@ -1466,6 +1461,11 @@
 
   .build:has(.event-folded) > .log-panel {
     display: flex;
+  }
+
+  /* A higher stack would reach the research. What was earned is in the log anyway. */
+  .app:not(.phase-1) .corner:has(.notification:nth-child(2)) .toast {
+    display: none;
   }
 
   /* They want the same corner. The event has a clock, and they only pretend to be in a hurry. */
@@ -1673,7 +1673,7 @@
 
   /* The alert about salaries sits right above the main buttons. */
   .app:has(.unpaid-alert) .event-card {
-    bottom: calc(var(--thumb-room) + 5.5rem);
+    bottom: calc(var(--thumb-room) + var(--ticker, 0rem) + 5.5rem);
   }
 
   .notifications {
@@ -1695,11 +1695,6 @@
   .app:not(.phase-1) .popups {
     inset: calc(var(--top-bars) + 3.25rem) 0 auto;
     width: min(24rem, calc(100vw - 1.5rem));
-  }
-
-  /* The choices of an open event are down there. What was earned is in the log anyway. */
-  .app:has(.event-card:not(.event-folded)) .toast {
-    display: none;
   }
 
   .boosts {

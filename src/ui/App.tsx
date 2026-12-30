@@ -268,7 +268,8 @@ export function App(appProps: AppProps) {
         <NewsTicker {...props} />
       ) : (
         // On a phone the log is far down the page, so its last line is also next to the buttons. In
-        // the ending there are none.
+        // the ending there are none. This row or the news is also where the toasts go on every
+        // screen that is not wide, so one of the two must be there whenever a toast can be.
         live && (
           <p class="phone-ticker" aria-hidden="true">
             {latest?.text}
