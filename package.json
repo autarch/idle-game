@@ -1,0 +1,26 @@
+{
+  "name": "idle-game-maker",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Idle Game Maker: The Idle Game",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.sim.json",
+    "autoplay": "tsx tools/autoplay.ts"
+  },
+  "dependencies": {
+    "preact": "^11.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@types/node": "^24.19.5",
+    "preact-render-to-string": "^6.8.4",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

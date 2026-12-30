@@ -1,0 +1,11 @@
+{
+  // Checks the sim again with no DOM and no Node types, so that using the browser, a timer, or
+  // anything from src/ui in it is a type error.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["src/sim"],
+  "exclude": ["src/sim/**/*.test.ts"]
+}

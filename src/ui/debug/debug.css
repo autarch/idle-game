@@ -1,0 +1,33 @@
+.debug-bar {
+  position: fixed;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 100;
+  max-width: 30rem;
+  padding: 0.375rem 0.5rem;
+  background: #222;
+  color: #fff;
+  font:
+    0.75rem / 1.4 system-ui,
+    sans-serif;
+}
+
+.debug-bar div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.375rem;
+}
+
+.debug-bar button {
+  border: 1px solid #888;
+  background: #444;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.debug-bar button[aria-pressed="true"] {
+  background: #ffd34d;
+  color: #000;
+}

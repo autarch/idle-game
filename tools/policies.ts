@@ -1,0 +1,330 @@
+import { type Command, canApply } from "../src/sim/commands";
+import { ONE_OFFS_BY_ID } from "../src/sim/content";
+import { STAFF_SHARES, STAFF_SHARES_BY_FOCUS } from "../src/sim/content/automation";
+import { CODERS } from "../src/sim/content/coders";
+import { DARK_PATTERN_IDS, PLEDGE_ID, type StaffId } from "../src/sim/content/ids";
+import { RESEARCH } from "../src/sim/content/research";
+import { STAFF_BY_ID } from "../src/sim/content/staff";
+import { type Derived, derive } from "../src/sim/derived";
+import { bestGreed } from "../src/sim/greed";
+import { reached } from "../src/sim/milestones";
+import { automationOn, automationUnlocked, platformIncome } from "../src/sim/platform";
+import { repeatableCost } from "../src/sim/purchases";
+import { bugHarm, liveGames, nextGameCode, updateCode } from "../src/sim/rates";
+import { canAfford } from "../src/sim/resources";
+import { type GameState, ownedCount } from "../src/sim/state";
+import { autoUpdatesRunning } from "../src/sim/updates";
+import {
+  BALANCED,
+  createPlatformPlayer,
+  hiringFocus,
+  type PlatformOptions,
+} from "./platformPlayer";
+import { idlersAtOnce, playRecursion, type RecursionOptions } from "./recursionPlayer";
+
+// A pretend player. The runner calls act() once per tick and applies the commands it returns, in
+// order. Commands that are not allowed are skipped, so a policy can just ask for what it wants.
+export interface Policy {
+  act: (state: GameState) => Command[];
+}
+
+export interface PolicyDef {
+  description: string;
+  // A policy may keep its own notes, like how many clicks it has made, so each run needs a new one.
+  // The changes are for the choices that a player of any kind can make, such as the ending.
+  create: (changes?: Partial<PlayerOptions>) => Policy;
+}
+
+export interface PlayerOptions extends PlatformOptions, RecursionOptions {
+  clicksPerSecond: number;
+  // Seconds between the times the player looks at the screen and does more than click.
+  actEvery: number;
+  // How many times the player buys the best hire in one look.
+  hiresPerAct: number;
+  // "tuned" looks for the sweet spot. "set once" picks 30 when the slider shows up and forgets it.
+  greed: "tuned" | "set once" | number;
+  crunch: "never" | "always" | "bursts";
+  darkPatterns: boolean;
+  // The percent of new code that automatic updates get, or "off". Left out, the player never
+  // touches the switch, which leaves it on at the share it comes with.
+  autoUpdates?: number | "off";
+}
+
+// Returns a function that gives the clicks due by now for a player who clicks at a steady rate.
+export function steadyClicks(perSecond: number): (state: GameState) => number {
+  // Counted from the first look, so that a player who takes over a game in progress does not make
+  // up for all the clicks before that.
+  let done: number | undefined;
+  return (state) => {
+    done ??= Math.floor(state.time * perSecond);
+    const due = Math.floor(state.time * perSecond) - done;
+    done += due;
+    return due;
+  };
+}
+
+const ENGINE_ID = "gameEngine";
+const ENGINE = RESEARCH.find(({ id }) => id === ENGINE_ID);
+
+function research(state: GameState, darkPatterns: boolean): Command[] {
+  const skip: readonly string[] = darkPatterns ? [PLEDGE_ID] : DARK_PATTERN_IDS;
+  const engineVisible = reached(state, "engineRevealed");
+  const engineIdeas = ENGINE?.cost.ideas ?? 0;
+  const wanted = RESEARCH.filter(
+    ({ id, cost, visibleWhen }) =>
+      ownedCount(state, id) === 0 &&
+      !skip.includes(id) &&
+      visibleWhen(state) &&
+      // Once the Game Engine is on the list, only small things are worth a delay.
+      (id === ENGINE_ID || !engineVisible || (cost.ideas ?? 0) < engineIdeas * 0.1),
+  ).toSorted((a, b) => (a.cost.ideas ?? 0) - (b.cost.ideas ?? 0));
+  return wanted.map(({ id }) => ({ type: "buyOneOff", id }));
+}
+
+// Buys what is furthest below its share, or the auto coder when that gives code for less.
+function hire(state: GameState, derived: Derived, hiring: PlatformOptions["hiring"]): Command[] {
+  // Before HR, the player does by hand what they would tell HR to do. Phase 1 has no such choice.
+  const shares =
+    state.phase === 2 ? STAFF_SHARES_BY_FOCUS[hiringFocus(state, hiring)] : STAFF_SHARES;
+  const cost = (id: StaffId) => {
+    const def = STAFF_BY_ID.get(id);
+    return def === undefined ? Infinity : (repeatableCost(state, def).cash ?? 0);
+  };
+  const income = platformIncome(state, derived);
+  const commands: Command[] = [];
+  const coder = CODERS[0];
+  if (coder !== undefined) {
+    const coderCost = repeatableCost(state, coder).cash ?? 0;
+    const programmers = STAFF_BY_ID.get("programmer")?.visibleWhen(state) === true;
+    if (!programmers || coderCost < cost("programmer") / 6) {
+      commands.push({ type: "buyRepeatable", id: coder.id, count: 1 });
+    }
+  }
+  const needsQa = bugHarm(state) > 0.4 ? 3 : 1;
+  const byNeed = (Object.keys(shares) as StaffId[])
+    .filter((id) => STAFF_BY_ID.get(id)?.visibleWhen(state))
+    .toSorted((a, b) => {
+      const need = (id: StaffId) =>
+        ownedCount(state, id) / (shares[id] * (id === "qa" ? needsQa : 1));
+      return need(a) - need(b);
+    });
+  const first = byNeed[0];
+  if (first !== undefined) {
+    const salary = STAFF_BY_ID.get(first)?.salaryPerSecond ?? 0;
+    if (derived.salaryPerSecond + salary < income * 0.75) {
+      commands.push({ type: "buyRepeatable", id: first, count: 1 });
+    }
+  }
+  return commands;
+}
+
+function shipAndUpdate(state: GameState, derived: Derived): Command[] {
+  const engineIdeas = ENGINE?.cost.ideas ?? 0;
+  const shipCost = nextGameCode(state, derived);
+  // Save up for the Game Engine when it is close, but a game that leaves enough code is still free.
+  const saving = reached(state, "engineRevealed") && state.resources.ideas > engineIdeas * 0.9;
+  if (saving && state.resources.code < shipCost + (ENGINE?.cost.code ?? 0)) {
+    return [];
+  }
+  const commands: Command[] = [{ type: "shipGame" }];
+  // With automatic updates on, the studio does this by itself, and sooner.
+  if (autoUpdatesRunning(state)) {
+    return commands;
+  }
+  for (const game of liveGames(state)) {
+    // An update is a deal when it brings back a good share of a new game for less code.
+    if (game.freshness < 0.35 && updateCode(game, derived) < shipCost * 0.35 * game.appeal) {
+      if (game.size > shipCost * 0.4) {
+        commands.push({ type: "updateGame", id: game.id });
+      }
+    }
+  }
+  return commands;
+}
+
+export function createPlayer(options: PlayerOptions): Policy {
+  const clicks = steadyClicks(options.clicksPerSecond);
+  const playPlatform = createPlatformPlayer(options, options.darkPatterns);
+  let nextAct = 0;
+  let greedSet = false;
+
+  const setGreed = (state: GameState, derived: Derived): Command[] => {
+    // Moving the slider would turn the A/B tests off.
+    if (!reached(state, "greedRevealed") || automationUnlocked(state, "greed")) {
+      return [];
+    }
+    if (options.greed === "tuned") {
+      return [{ type: "setGreed", value: bestGreed(state, derived) }];
+    }
+    if (greedSet) {
+      return [];
+    }
+    greedSet = true;
+    return [{ type: "setGreed", value: options.greed === "set once" ? 30 : options.greed }];
+  };
+
+  const setCrunch = (state: GameState): Command[] => {
+    if (options.crunch === "never") {
+      return [];
+    }
+    // Stop before people start to quit in numbers, and start again when they have slept.
+    const rested = state.tiredness < (state.crunch ? 0.4 : 0.05);
+    const on = options.crunch === "always" || (rested && bugHarm(state) < 0.45);
+    return [{ type: "setCrunch", on }];
+  };
+
+  return {
+    act: (state) => {
+      const due = clicks(state);
+      // A few clicks go to bugs when there are a lot of them.
+      const fixing = bugHarm(state) > 0.35 && Math.floor(state.time) % 4 === 0;
+      const commands: Command[] = Array.from({ length: due }, () => ({
+        type: fixing ? "fixBug" : "writeCode",
+      }));
+      commands.push(...idlersAtOnce(state, options));
+      if (state.time < nextAct) {
+        return commands;
+      }
+      nextAct = state.time + options.actEvery;
+      const derived = derive(state);
+      if (state.ending !== null) {
+        return [];
+      }
+      if (state.phase > 2) {
+        commands.push(...playRecursion(state, options));
+        return commands;
+      }
+      if (state.phase === 2) {
+        commands.push(...playPlatform(state));
+      } else {
+        commands.push(...research(state, options.darkPatterns), ...shipAndUpdate(state, derived));
+      }
+      commands.push(...setGreed(state, derived), ...setCrunch(state));
+      if (options.autoUpdates !== undefined) {
+        commands.push(
+          options.autoUpdates === "off"
+            ? { type: "setAutoUpdates", on: false }
+            : { type: "setAutoUpdates", on: true, share: options.autoUpdates },
+        );
+      }
+      commands.push(
+        { type: "claimDailyBonus" },
+        { type: "clickAd" },
+        { type: "openCrate" },
+        { type: "buyCrate" },
+        { type: "postOnForum" },
+      );
+      const hires =
+        automationOn(state, "hiring") || savesForAnalytics(state)
+          ? []
+          : hire(state, derived, options.hiring);
+      for (let i = 0; i < options.hiresPerAct; i++) {
+        commands.push(...hires);
+      }
+      return commands;
+    },
+  };
+}
+
+// All research in phase 2 needs data, so a studio that spends each dollar on new staff before it has
+// Analytics never gets anywhere. Anyone would see that and stop hiring for a moment.
+function savesForAnalytics(state: GameState): boolean {
+  const def = ONE_OFFS_BY_ID.get("analytics");
+  return (
+    state.phase === 2 &&
+    def !== undefined &&
+    ownedCount(state, def.id) === 0 &&
+    state.resources.ideas >= (def.cost.ideas ?? 0)
+  );
+}
+
+const ACTIVE: PlayerOptions = {
+  clicksPerSecond: 4,
+  actEvery: 0.5,
+  hiresPerAct: 1,
+  greed: "tuned",
+  crunch: "bursts",
+  darkPatterns: true,
+  trends: "chase",
+  trendsEvery: 20,
+  allocation: BALANCED,
+  cloneHits: false,
+  buyRivals: true,
+  layOff: true,
+  answerEvents: true,
+  hiring: "balanced",
+  split: "staged",
+  idlers: "mix",
+  overhead: true,
+  prestige: true,
+  ending: "wait",
+};
+
+export const activePlayer = (changes: Partial<PlayerOptions> = {}): Policy =>
+  createPlayer({ ...ACTIVE, ...changes });
+
+export const POLICIES = {
+  active: {
+    description: "Clicks 4 times per second, buys promptly, tunes greed, uses every dark pattern.",
+    create: (changes: Partial<PlayerOptions> = {}) => activePlayer(changes),
+  },
+  clean: {
+    description: "The same as active, but takes the pledge and uses no dark patterns.",
+    create: (changes: Partial<PlayerOptions> = {}) =>
+      activePlayer({ ...changes, darkPatterns: false }),
+  },
+  casual: {
+    description: "Clicks once per second, looks up every 12 seconds, sets greed once.",
+    create: (changes: Partial<PlayerOptions> = {}) =>
+      createPlayer({
+        clicksPerSecond: 1,
+        actEvery: 12,
+        hiresPerAct: 3,
+        greed: "set once",
+        crunch: "never",
+        darkPatterns: true,
+        trends: "chase",
+        trendsEvery: 240,
+        allocation: { newGames: 55, liveOps: 15, engine: 15, bugFixing: 15 },
+        cloneHits: false,
+        buyRivals: true,
+        layOff: true,
+        answerEvents: true,
+        hiring: "balanced",
+        // They leave the sliders where they were, and bring the idle ones back when they look.
+        split: { games: 30, players: 30, build: 40 },
+        idlers: "reengage",
+        overhead: true,
+        prestige: true,
+        ending: "wait",
+        ...changes,
+      }),
+  },
+  basic: {
+    description: "Clicks Write code 4 times per second and ships games. Buys nothing.",
+    create: () => {
+      const clicks = steadyClicks(4);
+      return {
+        act: (state) => [
+          ...Array.from({ length: clicks(state) }, () => ({ type: "writeCode" }) as const),
+          { type: "shipGame" },
+        ],
+      };
+    },
+  },
+} satisfies Record<string, PolicyDef>;
+
+export type PolicyId = keyof typeof POLICIES;
+
+// Can the player spend code, cash, or ideas on something new right now? Updates do not count, since
+// a cheap update of a dying game is not much of a choice.
+export function canBuySomething(state: GameState): boolean {
+  return (
+    canAfford(state, { code: nextGameCode(state) }) ||
+    CODERS.some(({ id }) => canApply(state, { type: "buyRepeatable", id, count: 1 })) ||
+    [...STAFF_BY_ID.keys()].some((id) =>
+      canApply(state, { type: "buyRepeatable", id, count: 1 }),
+    ) ||
+    RESEARCH.some(({ id }) => canApply(state, { type: "buyOneOff", id }))
+  );
+}

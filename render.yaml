@@ -1,0 +1,17 @@
+# Render builds the static site from this file. Every push to master is deployed.
+services:
+  - type: web
+    name: idle-game
+    runtime: static
+    # The build tools are dev dependencies, so they are asked for by name. A plain `npm ci` leaves
+    # them out when NODE_ENV is production.
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    domains:
+      - idle-game.urth.org
+    headers:
+      # Vite puts a hash of the content in these file names, so a file never changes.
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable

@@ -1,0 +1,570 @@
+/* The small screens of the stack. Each one is a studio that plays this game, drawn the way this
+   page looked when the player was that far. A screen holds the next one down, so every screen
+   sets all of its own variables. Nothing may leak in from the page around it or from the screen
+   above it, because a studio that has just begun is black on white whatever its parent looks
+   like. The sizes come from TinyStudio.tsx, as custom properties on .stack-view. */
+
+.stack-view {
+  position: relative;
+  width: 100%;
+  margin-inline: auto;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #fff;
+  aspect-ratio: 3 / 2;
+  contain: strict;
+}
+
+/* Laid out in its own pixels and then scaled to the width of the box. */
+.stack-world {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--tiny-width);
+  height: var(--tiny-height);
+  transform: scale(var(--fit, 1));
+  transform-origin: 0 0;
+}
+
+/* Going down a layer is a move into the screen, around the one point that all of them share. */
+.stack-zoom {
+  width: var(--tiny-width);
+  height: var(--tiny-height);
+  transition: transform 1.6s cubic-bezier(0.6, 0, 0.2, 1);
+  will-change: transform;
+}
+
+/* The first look gets a moment: the screen opens out of nothing, where the games used to be. */
+.stack-opening .stack-view {
+  animation: stack-open 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes stack-open {
+  from {
+    clip-path: inset(48% 48% 48% 48%);
+    opacity: 0.2;
+  }
+
+  to {
+    clip-path: inset(0);
+    opacity: 1;
+  }
+}
+
+.tiny {
+  --t-background: #fff;
+  --t-surface: #fff;
+  --t-text: #000;
+  --t-muted: #5c5c5c;
+  --t-border: #000;
+  --t-line: #bbb;
+  --t-accent: #000;
+  --t-on-accent: #fff;
+  --t-fill: #ddd;
+  --t-header: #fff;
+  --t-on-header: #000;
+  --t-cash: #000;
+  --t-font: var(--serif);
+  --t-radius: 0px;
+  --t-pad: 0px;
+  --t-panel-border: 0 solid transparent;
+  --t-shadow: 0 0 transparent;
+
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--tiny-width);
+  height: var(--tiny-height);
+  overflow: hidden;
+  outline: 1px solid var(--t-border);
+  background: var(--t-background);
+  color: var(--t-text);
+  font-family: var(--t-font);
+  font-size: 11px;
+  font-weight: normal;
+  letter-spacing: 0;
+  line-height: 1.3;
+  contain: strict;
+}
+
+/* Color, at about the time the player got it. */
+.tiny.t-color {
+  --t-background: #eceefa;
+  --t-text: #1c1942;
+  --t-muted: #5b5880;
+  --t-border: #8d89bd;
+  --t-line: #d5d5ee;
+  --t-accent: #4a3bcf;
+  --t-fill: #dcd9fb;
+  --t-header: #2a2466;
+  --t-on-header: #fff;
+  --t-cash: #8a5a00;
+}
+
+/* A proper typeface. */
+.tiny.t-sheet {
+  --t-font: var(--sans);
+}
+
+/* Boxes with corners. */
+.tiny.t-boxes {
+  --t-radius: 5px;
+  --t-pad: 6px;
+  --t-panel-border: 1px solid var(--t-border);
+}
+
+.tiny.t-juice {
+  --t-shadow: 0 2px 0 rgb(28 25 66 / 18%);
+}
+
+.tiny.t-dark {
+  --t-background: #14132b;
+  --t-surface: #1f1d40;
+  --t-text: #e6e4ff;
+  --t-muted: #a09dcc;
+  --t-border: #55518f;
+  --t-line: #37345f;
+  --t-accent: #9a8cff;
+  --t-on-accent: #14132b;
+  --t-fill: #37345f;
+  --t-header: #0d0c1f;
+  --t-on-header: #e6e4ff;
+  --t-cash: #ffc53d;
+}
+
+/* What kind of studio it is. Each has a color of its own, from the time that the studio has any
+   color. The words next to the drawing say it too, so nothing here depends on seeing it. */
+.tiny.t-color.tiny-kind-greedy {
+  --t-header: #a3271f;
+  --t-on-header: #fff;
+  --t-accent: #b3311f;
+}
+
+.tiny.t-dark.tiny-kind-greedy {
+  --t-accent: #ff8f70;
+}
+
+.tiny.t-color.tiny-kind-tiny {
+  --t-header: #4d4d55;
+  --t-on-header: #fff;
+  --t-accent: #55555f;
+}
+
+.tiny.t-dark.tiny-kind-tiny {
+  --t-accent: #b9b9c6;
+}
+
+.tiny.t-color.tiny-kind-crunch {
+  --t-header: #6b1f3a;
+  --t-on-header: #fff;
+  --t-accent: #8a2a52;
+}
+
+.tiny.t-dark.tiny-kind-crunch {
+  --t-accent: #f08ab5;
+}
+
+.tiny.t-color.tiny-kind-hit {
+  --t-header: #7a5200;
+  --t-on-header: #fff;
+  --t-accent: #7a5200;
+}
+
+.tiny.t-dark.tiny-kind-hit {
+  --t-accent: #ffc53d;
+}
+
+.tiny.t-color.tiny-kind-clean {
+  --t-header: #1d5c3a;
+  --t-on-header: #fff;
+  --t-accent: #1d6b42;
+}
+
+.tiny.t-dark.tiny-kind-clean {
+  --t-accent: #7fd6a2;
+}
+
+/* It built every trick there is, and it looks like it. */
+.t-color.tiny-kind-greedy > .tiny-head {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 10px,
+    rgb(0 0 0 / 28%) 10px 20px
+  );
+}
+
+/* A studio that began a moment ago. Its screen opens from the middle, like the first one did. */
+.tiny-young {
+  animation: stack-open 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* It was switched off. */
+.tiny-off {
+  background: #000;
+  outline-color: #000;
+}
+
+.tiny-head {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  height: 26px;
+  padding: 0 8px;
+  background: var(--t-header);
+  color: var(--t-on-header);
+  white-space: nowrap;
+}
+
+.tiny-head b {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+.tiny-head span {
+  flex: none;
+  opacity: 0.75;
+  font-size: 9px;
+}
+
+.tiny-res {
+  position: absolute;
+  inset: 26px 0 auto;
+  display: flex;
+  gap: 14px;
+  height: 52px;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--t-border);
+  background: var(--t-surface);
+}
+
+.tiny-cell {
+  display: grid;
+  align-content: start;
+  min-width: 68px;
+}
+
+.tiny-cell span {
+  color: var(--t-muted);
+  font-size: 9px;
+}
+
+.tiny-cell b {
+  font-size: 16px;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.t-color .tiny-code b {
+  color: var(--t-accent);
+}
+
+.tiny-cash b {
+  color: var(--t-cash);
+}
+
+.tiny-dead b {
+  color: var(--t-muted);
+  text-decoration: line-through;
+}
+
+.tiny-left {
+  position: absolute;
+  top: var(--inner-y);
+  left: 8px;
+  display: grid;
+  gap: 6px;
+  width: 120px;
+}
+
+.tiny-write,
+.tiny-ship {
+  position: relative;
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius);
+  background: var(--t-surface);
+  box-shadow: var(--t-shadow);
+  text-align: center;
+}
+
+.tiny-write {
+  display: grid;
+  padding: 5px 4px;
+  border-width: 2px;
+  font-size: 12px;
+}
+
+.tiny-write small {
+  font-size: 9px;
+}
+
+.t-color .tiny-write {
+  border-color: var(--t-accent);
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+
+/* The pointer that does the pressing. Only the pointer and the edge of the button move, and by a
+   pixel, so that a fast one is a tremble and never a flash. */
+.tiny-cursor {
+  position: absolute;
+  right: 8px;
+  bottom: 2px;
+  width: 7px;
+  height: 10px;
+  background: currentcolor;
+  clip-path: polygon(0 0, 0 82%, 24% 62%, 44% 100%, 62% 92%, 42% 56%, 74% 56%);
+  animation: tiny-tap var(--tap, 0.33s) steps(2, jump-none) infinite;
+}
+
+@keyframes tiny-tap {
+  from {
+    translate: 0 0;
+  }
+
+  to {
+    translate: -1px -2px;
+  }
+}
+
+.tiny-ship {
+  padding: 3px 4px;
+  color: var(--t-muted);
+  font-size: 10px;
+}
+
+.tiny-stat {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2px;
+  color: var(--t-muted);
+  font-size: 10px;
+}
+
+.tiny-stat b {
+  color: var(--t-text);
+}
+
+.tiny-gen {
+  justify-content: start;
+}
+
+.tiny-eye {
+  width: 18px;
+  height: 10px;
+  border: 1px solid var(--t-text);
+  border-radius: 100% 0;
+  background: radial-gradient(circle, var(--t-accent) 0 3px, transparent 3.5px);
+}
+
+.tiny-main,
+.tiny-inner {
+  position: absolute;
+  top: var(--inner-y);
+  left: var(--inner-x);
+}
+
+.tiny-main {
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  overflow: hidden;
+}
+
+.tiny-inner {
+  width: var(--tiny-width);
+  height: var(--tiny-height);
+  transform: scale(var(--tiny-scale));
+  transform-origin: 0 0;
+}
+
+.tiny-panel {
+  padding: var(--t-pad);
+  border: var(--t-panel-border);
+  border-radius: var(--t-radius);
+  background: var(--t-surface);
+  box-shadow: var(--t-shadow);
+}
+
+.tiny-panel p {
+  margin: 0;
+}
+
+.tiny-h {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 3px;
+  border-bottom: 1px solid var(--t-border);
+  font-size: 12px;
+}
+
+.tiny-h span {
+  color: var(--t-muted);
+  font-size: 9px;
+}
+
+.tiny-row {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--t-line);
+}
+
+.tiny-row span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tiny-row-head,
+.tiny-muted {
+  color: var(--t-muted);
+}
+
+.tiny-row-head {
+  font-size: 9px;
+}
+
+.tiny-one-line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tiny-tabs {
+  display: flex;
+  gap: 3px;
+  font-size: 10px;
+}
+
+.tiny-tabs span {
+  padding: 1px 7px;
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius) var(--t-radius) 0 0;
+  background: var(--t-surface);
+  color: var(--t-muted);
+}
+
+.tiny-tabs .tiny-tab-on {
+  border-color: var(--t-accent);
+  background: var(--t-accent);
+  color: var(--t-on-accent);
+}
+
+.tiny-share {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tiny-all .tiny-share {
+  color: #d1323f;
+}
+
+.tiny-decades {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  align-items: end;
+  margin: 2px 0 3px;
+}
+
+.tiny-decades > i {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border: 1px solid var(--t-border);
+}
+
+.tiny-decades > i:nth-child(4) {
+  height: 7px;
+}
+
+.tiny-decades > i:nth-child(5) {
+  height: 9px;
+}
+
+.tiny-decades > i > i {
+  display: block;
+  height: 100%;
+  background: var(--t-accent);
+  transform-origin: left;
+}
+
+.tiny-all .tiny-decades > i > i {
+  background: #d1323f;
+}
+
+.tiny-tiles {
+  display: flex;
+  gap: 12px;
+  color: var(--t-muted);
+  font-size: 9px;
+}
+
+.tiny-tiles b {
+  display: block;
+  color: var(--t-text);
+  font-size: 13px;
+}
+
+.tiny-project {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding: 3px 6px;
+  border: 1px solid var(--t-border);
+  border-radius: var(--t-radius);
+}
+
+.tiny-project span {
+  color: var(--t-muted);
+}
+
+/* It waits for the player. The frame says so, since the words in it may be too small to read. */
+.tiny-asks {
+  outline: 3px solid var(--t-accent);
+  outline-offset: -3px;
+}
+
+/* Too deep to read. What is left is the shape of the page, and one thing on it that moves. */
+.tiny-far .tiny-head {
+  height: 26px;
+}
+
+.tiny-far .tiny-left {
+  top: 40px;
+}
+
+.tiny-far .tiny-write {
+  height: 60px;
+  animation: tiny-far 1.6s steps(2, jump-none) infinite;
+}
+
+@keyframes tiny-far {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.55;
+  }
+}
+
+.flag-lowResolution .stack-view {
+  image-rendering: pixelated;
+}
+
+.flag-lowResolution .tiny {
+  --t-radius: 0px;
+  --t-shadow: 0 0 transparent;
+}

@@ -1,0 +1,7 @@
+[tools]
+"github:houseabsolute/precious" = "1.0.0"
+just = "1.60.0"
+node = "24.14.0"
+
+[settings]
+minimum_release_age = "3d"

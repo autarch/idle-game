@@ -1,0 +1,2366 @@
+/* The page starts as plain black text on white paper. Research changes it through the properties
+   below, set again under a .flag-* class. The flags can come in any order, so no flag may count on
+   another one: a rule that needs a color uses a property that is also right in black and white. */
+.app {
+  /* No Georgia and nothing like it. Its digits are as low as small letters, so 0 looks like an o,
+     and it has no others that lining-nums could ask for. */
+  --serif: Charter, "Bitstream Charter", "Times New Roman", "Liberation Serif", Tinos, serif;
+  --sans: "Avenir Next", "Segoe UI", Inter, Cantarell, "Noto Sans", system-ui, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+
+  --font: var(--serif);
+  --number-font: var(--serif);
+  --log-font: var(--serif);
+
+  --background: #fff;
+  --surface: #fff;
+  --text: #000;
+  --muted: #5c5c5c;
+  --border: #000;
+  --line: #bbb;
+  --accent: #000;
+  --on-accent: #fff;
+  --fill: #ddd;
+  --bar: #000;
+  --good: #000;
+  --bad: #000;
+  --star: #000;
+  --star-text: #000;
+  --alarm: #000;
+  --on-alarm: #fff;
+  --header: #fff;
+  --on-header: #000;
+
+  --code: var(--text);
+  --cash: var(--text);
+  --ideas: var(--text);
+  --hype: var(--text);
+  --bugs: var(--text);
+  --goodwill: var(--text);
+  --gems: var(--text);
+  --float: #fff;
+  /* The mark on dark patterns. */
+  --shade: transparent;
+  --on-shade: currentcolor;
+  --shade-border: currentcolor;
+
+  --gap: 1rem;
+  --radius: 0;
+  --panel-padding: 0;
+  --panel-border: 0 solid transparent;
+  --panel-shadow: 0 0 transparent;
+}
+
+/* Color. Ink blue and violet, like the start screen of an old home computer, with a warm yellow
+   for everything that is worth something. */
+.flag-color {
+  --background: #eceefa;
+  --surface: #fff;
+  --text: #1c1942;
+  --muted: #5b5880;
+  --border: #8d89bd;
+  --line: #d5d5ee;
+  --accent: #4a3bcf;
+  --on-accent: #fff;
+  --fill: #dcd9fb;
+  --bar: #6657e8;
+  --good: #0a7450;
+  --bad: #b92a54;
+  --star: #b97700;
+  /* The same yellow, dark enough to read as text. */
+  --star-text: #8a5800;
+  --alarm: #b92a54;
+  --on-alarm: #fff;
+  --header: #29206f;
+  --on-header: #fff;
+
+  --code: #4a3bcf;
+  --cash: #0a7450;
+  --ideas: #9a6200;
+  --hype: #b3269a;
+  --bugs: #b0431c;
+  --goodwill: #0b6e87;
+  --gems: #0a72b8;
+  --float: #ffc53d;
+  --shade: #45103a;
+  --on-shade: #ffd9ef;
+  --shade-border: #45103a;
+}
+
+.flag-numberFormatting {
+  --number-font: var(--sans);
+}
+
+/* The research is called Spreadsheet, so the page starts to look like one. */
+.flag-rates {
+  --font: var(--sans);
+  --number-font: var(--sans);
+}
+
+.flag-timestamps {
+  --log-font: var(--mono);
+}
+
+.flag-progressBars {
+  --radius: 0.375rem;
+  --panel-padding: 0.75rem;
+  --panel-border: 1px solid var(--line);
+}
+
+.flag-juice {
+  --radius: 0.625rem;
+  --panel-shadow: 0 1px 2px rgb(28 25 66 / 8%), 0 6px 18px rgb(28 25 66 / 8%);
+}
+
+/* Basics */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  font-variant-numeric: lining-nums tabular-nums;
+  line-height: 1.4;
+}
+
+/* :where keeps this weak, so that any class can set its own spacing. */
+:where(.app) :where(h1, h2, p, ul, ol, dl, dd, figure, blockquote) {
+  margin: 0;
+  padding: 0;
+}
+
+:where(.app) :where(ul, ol) {
+  list-style: none;
+}
+
+.app h1 {
+  font-size: 1.25rem;
+  line-height: 1.2;
+}
+
+.app h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid var(--border);
+  font-size: 1.0625rem;
+}
+
+.heading-note {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: normal;
+}
+
+.app small {
+  font-size: 0.8125rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad {
+  color: var(--bad);
+}
+
+.app summary {
+  cursor: pointer;
+}
+
+.app :focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.panel {
+  position: relative;
+  padding: var(--panel-padding);
+  border: var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+
+/* Before panels are boxes, the background shows between them and not behind them. */
+.flag-color:not(.flag-progressBars) .panel:not(.save-panel) {
+  padding: 0.75rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.new-tag {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.25rem;
+  border: 1px solid currentcolor;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.6875rem;
+  font-weight: normal;
+  line-height: 1.3;
+  vertical-align: 0.125em;
+  animation: fade-out 20s linear forwards;
+}
+
+@keyframes fade-out {
+  0%,
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Buttons */
+
+.app button {
+  position: relative;
+  padding: 0.375rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  background: var(--surface);
+  color: var(--accent);
+  font: inherit;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  /* Stops fast tapping on a phone from zooming the page. */
+  touch-action: manipulation;
+}
+
+/* Only for a pointer that can hover. On a touch screen, the last button touched stays like this. */
+@media (hover: hover) {
+  .app button:hover:not(:disabled, [aria-disabled="true"]) {
+    background: var(--fill);
+    color: var(--accent);
+  }
+}
+
+/* Only this one turns dark, so that a button never looks stuck after a click. */
+.app button:active:not(:disabled, [aria-disabled="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.app button:is(:disabled, [aria-disabled="true"]) {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+.button-text {
+  position: relative;
+}
+
+.button-fill {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.button-fill > span {
+  display: block;
+  height: 100%;
+  background: var(--fill);
+  transform-origin: left;
+}
+
+/* The tag hangs on the edge of a button, so that the text does not move when it goes away. */
+.command .new-tag,
+.projects .new-tag {
+  position: absolute;
+  top: -0.5rem;
+  right: 0.375rem;
+  z-index: 1;
+  margin: 0;
+}
+
+.ship-game .button-text {
+  display: block;
+}
+
+.command .button-text .new-tag {
+  top: -1.125rem;
+  right: -0.25rem;
+}
+
+.command.split {
+  display: block;
+  width: 100%;
+}
+
+.command.split .button-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+}
+
+.app button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: inherit;
+  text-decoration: underline;
+}
+
+.app button.link:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: none;
+  color: var(--bad);
+}
+
+.bar {
+  display: inline-block;
+  width: 100%;
+  height: 0.5rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: var(--fill);
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: var(--bar);
+  transform-origin: left;
+}
+
+.bar-bad > span {
+  background: var(--bad);
+}
+
+/* Header and resources */
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  min-height: 3rem;
+  padding: 0.5rem var(--gap);
+  background: var(--header);
+  color: var(--on-header);
+}
+
+.fair-badge {
+  padding: 0.125rem 0.625rem;
+  border: 1px solid currentcolor;
+  border-radius: 1rem;
+  font-size: 0.8125rem;
+}
+
+.resources {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0 var(--gap);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+/* The columns have a fixed width, so a growing number never pushes the others around. */
+.resources-inner {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 10rem);
+}
+
+.problem {
+  margin: 0 calc(-1 * var(--gap));
+  padding: 0.25rem var(--gap);
+  background: var(--alarm);
+  color: var(--on-alarm);
+}
+
+.problem + .problem {
+  border-top: 1px solid var(--on-alarm);
+}
+
+/* Always one row, so that a new resource never pushes the page down under the pointer. The columns
+   give up some width when there are many of them. */
+@media (min-width: 52rem) {
+  .resources-inner {
+    grid-template-columns: none;
+    grid-auto-columns: minmax(min-content, 10rem);
+    grid-auto-flow: column;
+    justify-content: start;
+    column-gap: 0.5rem;
+  }
+}
+
+.resource {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0;
+  white-space: nowrap;
+}
+
+.resource-name {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.resource-head {
+  display: flex;
+  align-items: center;
+}
+
+.resource-value {
+  align-self: flex-start;
+  font-family: var(--number-font);
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+.flag-numberFormatting .resource-value {
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.resource-rate {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.resource-rate.losing {
+  color: var(--bad);
+  font-weight: 700;
+}
+
+.resource .bar {
+  position: absolute;
+  bottom: 0.25rem;
+  left: 0;
+  width: min(8.5rem, 100%);
+  height: 0.1875rem;
+}
+
+/* Research: Tooltips. The "?" is no higher than the name next to it, so the bar keeps its height. */
+.tip-anchor {
+  position: relative;
+}
+
+.app .tip-button {
+  display: block;
+  width: 1rem;
+  height: 1rem;
+  margin-left: 0.3125rem;
+  padding: 0;
+  border-color: currentcolor;
+  border-radius: calc(var(--radius) * 2);
+  background: none;
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1;
+  text-align: center;
+}
+
+.app .tip-button:is(:hover, [aria-expanded="true"]) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* It is much smaller than a finger. */
+.tip-button::after {
+  position: absolute;
+  inset: -0.625rem;
+  content: "";
+}
+
+/* What it opens must lie on top of everything that is not a dialog. */
+.resources:has(.tip-card),
+.attention-now:has(.tip-card) {
+  z-index: 10;
+}
+
+.resource:has(.tip-card) {
+  z-index: 1;
+}
+
+.tip-card {
+  position: absolute;
+  z-index: 1;
+  /* A fixed width, so that nothing wobbles while the numbers change. */
+  width: min(19rem, calc(100vw - 1rem));
+  max-height: 70vh;
+  padding: 0.625rem 0.75rem;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+  color: var(--text);
+  font-size: 0.8125rem;
+  white-space: normal;
+}
+
+.tip-card .tip-name {
+  font-weight: 700;
+}
+
+.app .tip-card table {
+  margin-top: 0.375rem;
+}
+
+.app .tip-card :is(th, td) {
+  padding: 0.0625rem 0;
+  border: 0;
+}
+
+.app .tip-card td {
+  padding-left: 0.75rem;
+  font-family: var(--number-font);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.app .tip-card tfoot :is(th, td) {
+  border-top: 1px solid var(--border);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.resource-code {
+  --bar: var(--code);
+}
+
+.resource-code .resource-value {
+  color: var(--code);
+}
+
+.resource-cash .resource-value {
+  color: var(--cash);
+}
+
+.resource-ideas .resource-value {
+  color: var(--ideas);
+}
+
+.resource-hype .resource-value {
+  color: var(--hype);
+}
+
+.resource-bugs .resource-value {
+  color: var(--bugs);
+}
+
+.resource-goodwill {
+  --bar: var(--goodwill);
+}
+
+.resource-goodwill .resource-value {
+  color: var(--goodwill);
+}
+
+.resource-gems .resource-value {
+  color: var(--gems);
+}
+
+.gem {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.375rem;
+  background: currentcolor;
+  clip-path: polygon(25% 0, 75% 0, 100% 35%, 50% 100%, 0 35%);
+}
+
+/* It covers the title instead of pushing the page down, or every button would jump at the worst
+   moment. */
+.unpaid-alert {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 0 0.5rem;
+  min-height: 3rem;
+  padding: 0.375rem var(--gap);
+  background: var(--alarm);
+  color: var(--on-alarm);
+}
+
+/* Columns */
+
+.board {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--gap);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.app footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding: 0.5rem var(--gap);
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.offline-note::before {
+  content: "☾ ";
+}
+
+.phone-ticker {
+  display: none;
+}
+
+/* Studio */
+
+.studio-panel {
+  display: grid;
+  gap: 0.625rem;
+  align-content: start;
+}
+
+.primary-actions {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.forum-auto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.375rem 0.625rem;
+  border: 1px dashed var(--line);
+  border-radius: calc(var(--radius) * 0.75);
+  color: var(--muted);
+  line-height: 1.25;
+}
+
+.app .write-code {
+  padding: 0.75rem;
+  border-width: 2px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.write-code small {
+  display: block;
+  font-weight: normal;
+}
+
+.app .ship-game {
+  padding: 0.625rem;
+  text-align: center;
+}
+
+.app .ship-game:not(:disabled, [aria-disabled="true"]) {
+  border-width: 2px;
+  font-weight: 700;
+}
+
+/* The border grows by a pixel when it can be pressed, and the padding makes up for it. */
+.app .ship-game:is(:disabled, [aria-disabled="true"]) {
+  padding: calc(0.625rem + 1px);
+}
+
+.flag-color .write-code {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.flag-color .write-code:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #3a2cb4;
+}
+
+.flag-color .ship-game:not(:disabled, [aria-disabled="true"]) {
+  border-color: #e09a00;
+  background: #ffc53d;
+  color: var(--text);
+}
+
+.flag-color .ship-game:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #ffd566;
+  color: var(--text);
+}
+
+.greed-panel input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0 0.5rem;
+  accent-color: var(--accent);
+}
+
+.effects,
+.greed-panel > .muted {
+  font-size: 0.8125rem;
+}
+
+/* Fixed columns, so that nothing wobbles while the slider moves. */
+.app .effects {
+  table-layout: fixed;
+  margin-bottom: 0.25rem;
+}
+
+.app .effects :is(th, td) {
+  padding: 0.0625rem 0;
+  border: 0;
+  text-align: right;
+}
+
+.app .effects :is(th, td):first-child {
+  width: 43%;
+  text-align: left;
+}
+
+.app .effects b {
+  color: var(--text);
+}
+
+.split-line {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.split-line .bar {
+  flex: 1;
+}
+
+.split-line .figure {
+  min-width: 2.75rem;
+  margin-left: auto;
+  text-align: right;
+}
+
+.crunch-panel .muted {
+  min-height: 2.8em;
+  font-size: 0.8125rem;
+}
+
+.crunching .command {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+/* Crunch tints the whole page, so the player feels it even when the crunch panel is off screen.
+   The layer ignores the pointer, so it can never block a click. It is always there and only
+   fades, so turning crunch on and off does not jolt the page. */
+.app::after {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: rgb(0 0 0 / 5%);
+  box-shadow: inset 0 0 7rem rgb(0 0 0 / 22%);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s;
+}
+
+.app.is-crunching::after {
+  opacity: 1;
+}
+
+/* Before the Color research the page has no hue at all, so the tint is grey until then. */
+.flag-color.app::after {
+  background: rgb(214 40 40 / 8%);
+  box-shadow: inset 0 0 7rem rgb(214 40 40 / 26%);
+}
+
+/* A black tint does not show on a black page. */
+.is-dark.app::after {
+  background: rgb(255 255 255 / 7%);
+  box-shadow: inset 0 0 7rem rgb(255 255 255 / 22%);
+}
+
+.flag-color.is-dark.app::after {
+  background: rgb(255 60 60 / 9%);
+  box-shadow: inset 0 0 7rem rgb(255 60 60 / 30%);
+}
+
+/* Games */
+
+.app table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.app th,
+.app td {
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.app th {
+  color: var(--muted);
+  font-size: 0.8125rem;
+  font-weight: normal;
+}
+
+.app .number {
+  width: 4.75rem;
+  padding-left: 0.5rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.games-panel td .bar {
+  width: 3.5rem;
+}
+
+.app .update-cell {
+  width: 10.5rem;
+  padding-left: 0.75rem;
+}
+
+.update-cell .command {
+  width: 100%;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.8125rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.flag-graphs .games-panel .number:nth-child(2) {
+  width: 9.5rem;
+}
+
+.sparkline {
+  width: 4rem;
+  height: 1rem;
+  margin-left: 0.5rem;
+  overflow: visible;
+  vertical-align: middle;
+}
+
+.sparkline polyline {
+  fill: none;
+  stroke: var(--bar);
+  stroke-width: 1.5;
+}
+
+.sparkline polygon {
+  fill: var(--fill);
+}
+
+/* A pale shadow behind the lower half of the number. It takes no room, so the bar is as high as
+   before. It has no line on top, because that would cross out the text in front of it. */
+.flag-graphs .resource {
+  isolation: isolate;
+}
+
+.app .sparkline.resource-trend {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  z-index: -1;
+  width: min(8.5rem, 100%);
+  height: 2rem;
+  margin: 0;
+}
+
+.app .resource-trend polyline {
+  stroke: none;
+}
+
+.app .resource-trend polygon {
+  fill: color-mix(in srgb, var(--fill) 65%, transparent);
+}
+
+/* The bar of goodwill is down there. */
+.flag-progressBars .resource-goodwill .sparkline.resource-trend {
+  bottom: 0.5rem;
+  height: 1.25rem;
+}
+
+.log-chart {
+  color: var(--muted);
+  font-size: 0.6875rem;
+  line-height: 1;
+}
+
+.log-chart-plot {
+  position: relative;
+  height: var(--chart-height, 7rem);
+  margin: 0.5rem 0 0 3.25rem;
+}
+
+.log-chart-plot svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.log-chart-plot polyline {
+  fill: none;
+  stroke: var(--bar);
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.log-chart-tick {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.log-chart-tick > span {
+  position: absolute;
+  right: 100%;
+  bottom: -0.4em;
+  margin-right: 0.375rem;
+  white-space: nowrap;
+}
+
+.log-chart-time {
+  display: flex;
+  justify-content: space-between;
+  margin: 0.375rem 0 0 3.25rem;
+}
+
+.score-note {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.875rem;
+  padding: 0.5rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.auto-updates {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+  align-items: start;
+  margin-bottom: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.auto-updates input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  accent-color: var(--accent);
+}
+
+.auto-updates .split-line {
+  margin: 0;
+}
+
+.auto-next {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auto-updates .figure {
+  white-space: nowrap;
+}
+
+.retired {
+  margin-top: 0.5rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.retired li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+/* Log and reviews */
+
+.feed {
+  display: grid;
+  gap: var(--gap);
+}
+
+.log {
+  font-family: var(--log-font);
+}
+
+.log p {
+  display: flex;
+  gap: 0.625rem;
+  padding: 0.125rem 0;
+}
+
+.log time {
+  flex: none;
+  min-width: 2.75rem;
+  color: var(--muted);
+  text-align: right;
+}
+
+.flag-timestamps .log {
+  font-size: 0.8125rem;
+}
+
+/* What happens in the story stands out because the daily chatter is quieter, not because it is
+   bold: at the start the log is nothing but story. */
+.log-event,
+.log-system {
+  color: var(--muted);
+}
+
+.log-achievement {
+  color: var(--star-text);
+}
+
+.review {
+  padding: 0 0 0.625rem;
+}
+
+.review blockquote {
+  font-family: var(--serif);
+  font-size: 1rem;
+}
+
+.review figcaption {
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.stars {
+  color: var(--star-text);
+  letter-spacing: 0.05em;
+}
+
+.stars-empty {
+  opacity: 0.6;
+}
+
+/* Staff and research */
+
+.hires,
+.projects {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.hire {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.5rem;
+}
+
+/* The count goes under a long name, when two buttons leave no room next to it. */
+.hire-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  align-content: start;
+  align-items: baseline;
+}
+
+.hire-name .owned {
+  margin-left: 0;
+}
+
+.hire + .hire {
+  padding-top: 0.625rem;
+  border-top: 1px solid var(--line);
+}
+
+.owned {
+  margin-left: 0.5rem;
+}
+
+.owned::before {
+  content: "×";
+}
+
+.hire-buttons {
+  display: flex;
+  gap: 0.375rem;
+}
+
+/* Two prices on each button leave nothing for the name. */
+.hire-buttons.wide {
+  grid-column: 1 / -1;
+}
+
+.hire-buttons .command {
+  min-width: 5.125rem;
+  padding: 0.25rem 0.375rem;
+  text-align: center;
+}
+
+.hire-buttons small {
+  display: block;
+}
+
+.hire-note {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.8125rem;
+}
+
+/* It has a place and a width of its own, so that no other text can move it under the pointer. */
+.app .fire {
+  flex: none;
+  min-width: 4.25rem;
+  text-align: right;
+}
+
+.hire.short-paid p b {
+  color: var(--bad);
+}
+
+.pay-note {
+  margin-bottom: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.flavor {
+  color: var(--muted);
+  font-style: italic;
+}
+
+.project:hover:not(:disabled, [aria-disabled="true"]) .flavor,
+.gem-item:hover:not(:disabled, [aria-disabled="true"]) .flavor {
+  color: inherit;
+}
+
+.unpaid h2 {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.projects > li {
+  position: relative;
+}
+
+.project {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+}
+
+/* It wraps, so that a price in two resources goes below the name instead of squeezing it. */
+.project .button-text,
+.project-done {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.125rem 0.75rem;
+}
+
+.project-name {
+  font-weight: 700;
+}
+
+/* The way a store would put it. */
+.pick-tag {
+  display: inline-block;
+  padding: 0 0.25rem;
+  border: 1px solid var(--border);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 0.6875rem;
+  line-height: 1.3;
+  vertical-align: 0.125em;
+  white-space: nowrap;
+}
+
+.dark-tag {
+  display: inline-block;
+  padding: 0 0.25rem;
+  border: 1px solid var(--shade-border);
+  background: var(--shade);
+  color: var(--on-shade);
+  font-size: 0.6875rem;
+  font-weight: normal;
+  line-height: 1.3;
+  vertical-align: 0.125em;
+  white-space: nowrap;
+}
+
+.flag-color .project.is-dark-pattern {
+  border-color: var(--shade-border);
+}
+
+.dark-note {
+  margin-top: 0.25rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* A price in three resources is wider than the list, so it may break. It used to push the list
+   sideways. */
+.project-cost {
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+  text-wrap: balance;
+}
+
+.project-cost small {
+  margin-left: 0.5rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.project-text {
+  flex: 1 0 100%;
+  color: var(--text);
+  font-size: 0.8125rem;
+}
+
+.project:hover:not(:disabled, [aria-disabled="true"]) .project-text,
+.project:hover:not(:disabled, [aria-disabled="true"]) small {
+  color: inherit;
+}
+
+.project:is(:disabled, [aria-disabled="true"]) .project-text {
+  color: var(--muted);
+}
+
+.app .project.blocked {
+  border-style: dashed;
+}
+
+.project-done {
+  border: 1px dashed var(--line);
+  border-radius: calc(var(--radius) * 0.75);
+  color: var(--good);
+}
+
+.done-list {
+  margin-top: 0.75rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+/* Achievements */
+
+.cups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.app .cup {
+  width: 2rem;
+  height: 2rem;
+  padding: 0.3125rem;
+  border-color: transparent;
+  background: none;
+  color: var(--star);
+}
+
+.app .cup.locked {
+  color: var(--muted);
+}
+
+/* Only an outline, so that it does not count on color to look different from an earned one. */
+.locked svg {
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.25;
+}
+
+.app .cup[aria-pressed="true"] {
+  border-color: var(--border);
+}
+
+.cup svg,
+.toast svg {
+  display: block;
+  width: 100%;
+  fill: currentcolor;
+}
+
+/* Room for two lines, so that looking through the cups does not move the page. */
+.cup-text {
+  min-height: 2.8em;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+/* Daily bonus */
+
+.days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.days li {
+  padding: 0.125rem 0;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.5);
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.days .lit {
+  border-color: var(--border);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.flag-color .bonus-panel {
+  border-color: #e8b23a;
+  background: #fff6dc;
+}
+
+.flag-color .days .lit {
+  border-color: #e09a00;
+  background: #ffc53d;
+  color: var(--text);
+}
+
+.flag-color .bonus-button:not(:disabled, [aria-disabled="true"]) {
+  border-color: #a81c45;
+  background: #d3275c;
+  color: #fff;
+}
+
+/* Crates */
+
+.drop {
+  display: grid;
+  align-items: center;
+  min-height: 6.25rem;
+  margin-bottom: 0.625rem;
+}
+
+.drop-card {
+  display: grid;
+  height: 100%;
+  align-content: center;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  font-size: 0.8125rem;
+}
+
+.drop-card b {
+  font-size: 1rem;
+}
+
+.drop-card small {
+  text-transform: capitalize;
+}
+
+.drop-rare {
+  border-width: 2px;
+}
+
+.drop-legendary {
+  border: 4px double var(--border);
+}
+
+.loot-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.375rem;
+}
+
+.loot-buttons .command {
+  text-align: center;
+}
+
+.loot-buttons small {
+  display: block;
+}
+
+.sale {
+  margin: 0.375rem 0;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.shelf {
+  font-size: 0.8125rem;
+}
+
+.shelf ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.25rem;
+}
+
+.shelf li {
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.5);
+}
+
+/* A greedy page has one panel that belongs in a casino. */
+.flag-color .loot-panel {
+  --surface: #2a1458;
+  --text: #fff;
+  --muted: #cbbcf2;
+  --border: #9a7bf0;
+  --line: #6b4fb8;
+  --accent: #ffd34d;
+  --on-accent: #2a1458;
+  --fill: #4a2f8f;
+
+  border-color: #2a1458;
+  background: linear-gradient(160deg, #46208f, #230f4d);
+  color: var(--text);
+}
+
+.flag-color .sale {
+  color: #ffd34d;
+}
+
+.flag-color .open-crate:not(:disabled, [aria-disabled="true"]) {
+  border-color: #ffd34d;
+  background: #ffd34d;
+  color: #2a1458;
+}
+
+.flag-color .drop-rare {
+  border-color: #58c7ff;
+  background: #16407a;
+}
+
+.flag-color .drop-legendary {
+  border-color: #ffd34d;
+  background: #7a4a00;
+}
+
+/* Popups */
+
+/* Only a box of its own from phase 2 on, see phase2.css. */
+.corner {
+  display: contents;
+}
+
+.popups {
+  position: fixed;
+  bottom: 1rem;
+  left: 50%;
+  z-index: 10;
+  width: min(24rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  /* Only the boxes themselves may catch clicks. */
+  pointer-events: none;
+}
+
+.popup {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  pointer-events: auto;
+}
+
+.popup > p,
+.popup > div {
+  flex: 1;
+}
+
+.toast {
+  pointer-events: none;
+}
+
+.toast svg {
+  flex: none;
+  width: 2rem;
+  color: var(--star);
+}
+
+.nag .badge {
+  position: absolute;
+  top: -0.625rem;
+  left: -0.625rem;
+  width: 1.375rem;
+  height: 1.375rem;
+  border-radius: 50%;
+  background: var(--alarm);
+  color: var(--on-alarm);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.375rem;
+  text-align: center;
+}
+
+/* Tutorial. It has a row of its own next to the button, so that it covers neither the games nor the
+   big number of the later phases. The margin is for the arrow. */
+
+.tutorial {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  align-items: center;
+  margin-left: 1.25rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--panel-shadow);
+}
+
+/* Two lines, so that the praise is as high as the lesson. */
+.tutorial p {
+  grid-column: 1;
+  min-height: 2.8em;
+}
+
+.tutorial button {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  max-width: 9rem;
+}
+
+.tutorial-arrow {
+  position: absolute;
+  top: 1rem;
+  left: -2.25rem;
+  width: 2.25rem;
+  height: 2rem;
+  background: var(--border);
+  clip-path: polygon(0 50%, 50% 0, 50% 30%, 100% 30%, 100% 70%, 50% 70%, 50% 100%);
+}
+
+.flag-color .tutorial {
+  --surface: #ffc53d;
+  --border: #e09a00;
+  --accent: #1c1942;
+}
+
+/* Ads */
+
+.ad::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+
+.ad {
+  --ad-from: #000;
+  --ad-to: #000;
+  --ad-text: #fff;
+  --ad-call: #fff;
+  --ad-on-call: #000;
+
+  display: grid;
+  gap: 1rem;
+  width: min(27rem, calc(100vw - 2rem));
+  max-width: none;
+  margin: auto;
+  padding: 0.75rem 1rem 1rem;
+  border: 3px double var(--ad-text);
+  border-radius: var(--radius);
+  background: linear-gradient(150deg, var(--ad-from), var(--ad-to));
+  color: var(--ad-text);
+  text-align: center;
+}
+
+.app .ad:focus {
+  outline: none;
+}
+
+/* The accent is made for the page, and can be as dark as the ad. */
+.app .ad :focus-visible {
+  outline-color: var(--ad-text);
+}
+
+.flag-color .ad-look-0 {
+  --ad-from: #d3275c;
+  --ad-to: #6b1fb0;
+  --ad-call: #ffe14d;
+  --ad-on-call: #3b0d55;
+}
+
+.flag-color .ad-look-1 {
+  --ad-from: #ffd21f;
+  --ad-to: #ff8a1f;
+  --ad-text: #3a1500;
+  --ad-call: #0a7450;
+  --ad-on-call: #fff;
+}
+
+.flag-color .ad-look-2 {
+  --ad-from: #0a4fae;
+  --ad-to: #06224f;
+  --ad-call: #7dff5c;
+  --ad-on-call: #06224f;
+}
+
+.flag-color .ad-look-3 {
+  --ad-from: #0f7a4f;
+  --ad-to: #063a34;
+  --ad-call: #ff5fa8;
+  --ad-on-call: #2b0016;
+}
+
+.ad-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.75rem;
+}
+
+.app .ad-close {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 1px solid currentcolor;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ad-text);
+  font-size: 0.8125rem;
+}
+
+.app .ad-close:is(:disabled, [aria-disabled="true"]) {
+  border-color: currentcolor;
+  color: var(--ad-text);
+  opacity: 0.75;
+}
+
+.app .ad-close:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  background: var(--ad-text);
+  color: var(--ad-from);
+}
+
+.ad-name {
+  font-size: 2rem;
+  font-weight: 900;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.ad-brag {
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.ad-text {
+  font-size: 1.125rem;
+}
+
+.app .ad-call,
+.app .ad-call:is(:hover, :active):not(:disabled, [aria-disabled="true"]) {
+  padding: 0.875rem;
+  border: 0;
+  background: var(--ad-call);
+  color: var(--ad-on-call);
+  font-size: 1.5rem;
+  font-weight: 900;
+  text-align: center;
+}
+
+.ad-small-print {
+  font-size: 0.6875rem;
+}
+
+.save-panel textarea {
+  display: block;
+  width: min(30rem, 100%);
+  margin: 0.5rem 0;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.save-panel {
+  background: none;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* Juice */
+
+.float {
+  position: absolute;
+  z-index: 3;
+  /* It flies over a dark button and then over a white page, so it brings its own outline. */
+  color: var(--float);
+  font-family: var(--number-font);
+  font-size: 1.375rem;
+  font-weight: 800;
+  -webkit-text-stroke: 5px var(--text);
+  paint-order: stroke fill;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: float 0.9s ease-out forwards;
+}
+
+@keyframes float {
+  from {
+    opacity: 1;
+    transform: translate(-50%, -80%);
+  }
+
+  to {
+    opacity: 0;
+    transform: translate(-50%, -4rem);
+  }
+}
+
+.flag-juice button:not(.link, .cup, .ad-close, .tip-button):not(:disabled, [aria-disabled="true"]) {
+  box-shadow: 0 0.1875rem 0 var(--edge, color-mix(in srgb, currentcolor 30%, transparent));
+  transition:
+    transform 0.12s cubic-bezier(0.3, 2.2, 0.6, 1),
+    background-color 0.12s;
+}
+
+.flag-juice .write-code {
+  --edge: color-mix(in srgb, var(--accent) 60%, #000);
+}
+
+.flag-juice
+  button:not(.link, .cup, .ad-close, .tip-button):active:not(:disabled, [aria-disabled="true"]) {
+  box-shadow: none;
+  transform: translateY(0.1875rem) scale(0.98);
+}
+
+.flag-juice .jump-up {
+  animation: jump-up 0.35s ease-out;
+}
+
+.flag-juice .jump-down {
+  animation: jump-down 0.35s ease-out;
+}
+
+@keyframes jump-up {
+  30% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes jump-down {
+  30% {
+    opacity: 0.45;
+  }
+}
+
+.flag-juice .popup,
+.flag-juice .tutorial,
+.flag-juice .ad {
+  animation: pop-in 0.3s cubic-bezier(0.3, 1.6, 0.6, 1);
+}
+
+.flag-juice .drop-card {
+  animation: reveal 0.7s cubic-bezier(0.3, 1.5, 0.6, 1);
+}
+
+.flag-juice .tutorial-arrow {
+  animation: nudge 0.8s ease-in-out infinite alternate;
+}
+
+.flag-juice .bonus-panel.ready .bonus-button,
+.flag-juice .ad-call {
+  animation: beg 1.4s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(1rem) scale(0.95);
+  }
+}
+
+@keyframes reveal {
+  0% {
+    opacity: 0;
+    transform: rotateY(90deg) scale(0.8);
+  }
+}
+
+@keyframes nudge {
+  to {
+    transform: translateX(-0.5rem);
+  }
+}
+
+@keyframes beg {
+  50% {
+    transform: scale(1.03);
+  }
+}
+
+/* The first color sweeps across the top of the page, so that nobody misses it. */
+.flag-color .page-header {
+  position: relative;
+  isolation: isolate;
+}
+
+.flag-color .page-header::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #29206f, #4a3bcf 60%, #b3269a);
+  content: "";
+  transform-origin: left;
+  animation: sweep 1.2s ease-out;
+}
+
+@keyframes sweep {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Wide screens: the page is as high as the window and each column scrolls by itself. The log and
+   the reviews stay in view, and nothing moves when a list elsewhere gets longer. */
+@media (min-width: 76rem) and (min-height: 36rem) {
+  .app {
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  .board {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 17.5rem minmax(0, 1fr) 22rem;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .actions,
+  .build {
+    /* Room for the tags and shadows that stick out of the panels. */
+    margin: -0.5rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    /* The numbers that fly out of a button would make a scrollbar flash. */
+    overflow-x: hidden;
+    scrollbar-width: thin;
+  }
+
+  .column > .panel {
+    flex: none;
+  }
+
+  /* Staff and research scroll apart, so that a full payroll never hides what can be researched. */
+  .build {
+    display: grid;
+    grid-template-rows: fit-content(55%) minmax(0, 1fr);
+    overflow: hidden;
+  }
+
+  .build > .panel {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-height: 0;
+    max-height: 100%;
+  }
+
+  .build .scroll {
+    margin: -0.25rem -0.5rem 0;
+    padding: 0.5rem;
+  }
+
+  .actions .studio-panel {
+    position: sticky;
+    top: -0.5rem;
+    z-index: 3;
+    /* The ring hides what scrolls past behind it. */
+    box-shadow:
+      var(--panel-shadow),
+      0 0 0 0.5rem var(--background);
+  }
+
+  .center {
+    position: relative;
+  }
+
+  .center > .games-panel {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 58%;
+  }
+
+  .feed {
+    flex: 1;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    grid-template-rows: minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .feed > .panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+  .scroll {
+    min-height: 0;
+    overflow-y: auto;
+    /* Keeps the room for the bar, so the text does not reflow when a list grows past its box. */
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+
+  /* Opening "What you know" can take this list from fitting to not fitting in one click, so its
+     bar is always drawn. */
+  .research-panel .scroll {
+    overflow-y: scroll;
+  }
+}
+
+/* A laptop has room for three columns, but only if everything in them gives up a little. */
+@media (min-width: 76rem) and (max-width: 87.99rem) and (min-height: 36rem) {
+  .board {
+    grid-template-columns: 16.5rem minmax(0, 1fr) 20.5rem;
+  }
+
+  .hire-buttons .command {
+    min-width: 4.625rem;
+  }
+}
+
+/* The games table is as short of room in a narrow two-column window as it is on a laptop. Without
+   this the update button, with its price, is cut off at the edge of the panel. */
+@media (min-width: 76rem) and (max-width: 87.99rem) and (min-height: 36rem),
+  (min-width: 52rem) and (max-width: 63.99rem) {
+  .app .games-panel .number {
+    width: 3.75rem;
+    padding-left: 0.375rem;
+  }
+
+  .app .games-panel .number:nth-child(5) {
+    width: 4.5rem;
+  }
+
+  .flag-graphs .games-panel .number:nth-child(2) {
+    width: 6rem;
+  }
+
+  .games-panel .sparkline {
+    width: 1.75rem;
+    margin-left: 0.375rem;
+  }
+
+  .games-panel td .bar {
+    width: 2.5rem;
+  }
+
+  .app .games-panel .update-cell {
+    width: 10rem;
+    padding-left: 0.5rem;
+  }
+}
+
+/* Phones and small windows: one column, with the two main buttons under the thumb. */
+@media (max-width: 51.99rem) {
+  .app {
+    padding-bottom: 8rem;
+  }
+
+  .resources {
+    padding: 0 0.75rem;
+  }
+
+  .problem {
+    margin: 0 -0.75rem;
+    padding: 0.25rem 0.75rem;
+  }
+
+  .resources-inner {
+    grid-template-columns: repeat(auto-fill, minmax(5rem, 1fr));
+    column-gap: 0.5rem;
+  }
+
+  .resource {
+    padding: 0.25rem 0;
+  }
+
+  .resource-name,
+  .resource-rate {
+    font-size: 0.75rem;
+  }
+
+  .resource-value {
+    font-size: 1.125rem;
+  }
+
+  /* There is no room for both, and a name that is cut says less than no tag. */
+  .resource-code .new-tag {
+    display: none;
+  }
+
+  /* There is no room for a "?" next to a name, so the whole number is the button, and the dots say
+     so. */
+  .app .resource .tip-button {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    height: auto;
+    margin: 0;
+    border-color: transparent;
+    border-radius: 0;
+    background: none;
+    font-size: 0;
+  }
+
+  .app .resource .tip-button[aria-expanded="true"] {
+    border-bottom: 2px solid var(--accent);
+  }
+
+  .resource .tip-button::after {
+    content: none;
+  }
+
+  .resource:has(.tip-button) .resource-name {
+    text-decoration: underline dotted;
+    text-underline-offset: 0.125rem;
+  }
+
+  .resource .bar {
+    bottom: 0;
+    width: 100%;
+  }
+
+  /* The panels of all columns become one list, so they can go in the order a phone needs. */
+  .column {
+    display: contents;
+  }
+
+  .studio-panel {
+    order: 1;
+  }
+
+  .games-panel {
+    order: 2;
+  }
+
+  .staff-panel {
+    order: 3;
+  }
+
+  .research-panel {
+    order: 4;
+  }
+
+  .greed-panel,
+  .crunch-panel,
+  .bonus-panel,
+  .loot-panel,
+  .achievements-panel {
+    order: 5;
+  }
+
+  .feed {
+    order: 6;
+  }
+
+  .games-panel .scroll,
+  .feed .scroll {
+    max-height: 22rem;
+    overflow: auto;
+  }
+
+  .primary-actions {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 8;
+    /* The place of the second button is kept from the start. Without that, the first one would
+       shrink away from a thumb that is busy tapping it. */
+    grid-template-columns: 3fr 2fr;
+    height: calc(5rem + env(safe-area-inset-bottom));
+    padding: 0.5rem 0.75rem calc(0.625rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* There is no second button after phase 1. */
+  .app:not(.phase-1) .primary-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .app .write-code,
+  .app .ship-game {
+    padding: 0.25rem;
+    text-wrap: balance;
+    font-size: 1rem;
+    line-height: 1.2;
+  }
+
+  .phone-ticker {
+    position: fixed;
+    inset: auto 0 calc(5rem + env(safe-area-inset-bottom));
+    z-index: 7;
+    display: block;
+    overflow: hidden;
+    padding: 0.25rem 0.75rem;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    font-size: 0.8125rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .unpaid-alert {
+    position: fixed;
+    inset: auto 0 calc(5rem + env(safe-area-inset-bottom));
+    z-index: 9;
+    font-size: 0.8125rem;
+  }
+
+  .tutorial {
+    order: 0;
+    margin: 0;
+  }
+
+  .tutorial-arrow {
+    display: none;
+  }
+
+  /* In phase 1 the button is at the bottom edge, so the lesson is there too. The page gets longer by
+     as much, so that everything can still be scrolled clear of it. */
+  .phase-1 .tutorial {
+    position: fixed;
+    inset: auto 0.75rem calc(8.5rem + env(safe-area-inset-bottom));
+    z-index: 9;
+  }
+
+  .phase-1 .tutorial-arrow {
+    top: auto;
+    bottom: -2.25rem;
+    left: 3rem;
+    display: block;
+    rotate: -90deg;
+  }
+
+  .app.phase-1:has(.tutorial) {
+    --toast-lift: 10.5rem;
+
+    padding-bottom: 16rem;
+  }
+
+  .app.phase-1:has(.tutorial):has(.unpaid-alert) .tutorial {
+    bottom: calc(12rem + env(safe-area-inset-bottom));
+  }
+
+  /* Without a transform, so that the toasts in it can go to the bottom of the screen. */
+  .popups {
+    inset: 0.5rem 0 auto;
+    margin-inline: auto;
+    transform: none;
+  }
+
+  /* A thin strip above the last log line, or above what the people below say. At the top it would
+     cover the panel being read. */
+  .popups > [role="status"] {
+    position: fixed;
+    inset: auto 0.75rem
+      calc(
+        var(--thumb-room) +
+        var(--toast-lift, 2rem) +
+        var(--from-below, 0px) +
+        env(safe-area-inset-bottom)
+      );
+  }
+
+  /* The bars at the bottom are more urgent than a cup, so the cup goes above them. */
+  .app:has(.event-folded) {
+    --toast-lift: 5.75rem;
+  }
+
+  .app:has(.unpaid-alert) {
+    --toast-lift: 6rem;
+  }
+
+  .app:has(.unpaid-alert):has(.event-folded) {
+    --toast-lift: 9.25rem;
+  }
+
+  .toast {
+    margin-top: 0.25rem;
+    padding: 0.25rem 0.625rem;
+    font-size: 0.8125rem;
+  }
+
+  .toast svg {
+    width: 1.25rem;
+  }
+}
+
+/* In between: the buttons stay in view on the left, and the rest scrolls with the page. */
+@media (min-width: 52rem) and (not ((min-width: 76rem) and (min-height: 36rem))) {
+  .board {
+    display: grid;
+    grid-template-areas: "actions center" "actions build";
+    grid-template-rows: auto 1fr;
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+
+  .actions {
+    grid-area: actions;
+  }
+
+  .center {
+    position: relative;
+    grid-area: center;
+  }
+
+  .build {
+    grid-area: build;
+  }
+
+  .studio-panel {
+    position: sticky;
+    top: calc(var(--top-bars) + 1rem);
+    z-index: 3;
+    box-shadow:
+      var(--panel-shadow),
+      0 0 0 0.5rem var(--background);
+  }
+
+  .feed {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* The left column stays on the screen, so what this covers there could not be scrolled clear. */
+  .popups {
+    left: 19.5rem;
+    width: min(24rem, calc(100% - 20.5rem));
+    transform: none;
+  }
+
+  .games-panel .scroll,
+  .feed .scroll {
+    max-height: 17rem;
+    overflow-y: auto;
+  }
+}
+
+@media (max-width: 39.99rem) {
+  /* Six columns do not fit, so the button of each game goes on a line of its own. */
+  .games-panel tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .app .games-panel :is(th, td) {
+    padding: 0.125rem 0;
+    border: 0;
+  }
+
+  .app .games-panel :is(th, td):first-child {
+    width: 100%;
+    font-weight: 700;
+  }
+
+  .app .games-panel :is(th, td).number,
+  .flag-graphs .games-panel .number:nth-child(2) {
+    flex: 1;
+    width: auto;
+    text-align: left;
+  }
+
+  .games-panel td .bar {
+    width: 3rem;
+  }
+
+  .app .games-panel .update-cell {
+    width: 100%;
+  }
+
+  .flag-graphs .sparkline {
+    width: 2rem;
+    margin-left: 0.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app *,
+  .app *::before,
+  .app::after {
+    /* biome-ignore lint/complexity/noImportantStyles: it has to win over every rule that moves something. */
+    animation: none !important;
+    /* biome-ignore lint/complexity/noImportantStyles: it has to win over every rule that moves something. */
+    transition: none !important;
+  }
+
+  .app.flag-juice button:active:not(:disabled, [aria-disabled="true"]) {
+    transform: none;
+  }
+
+  .float {
+    display: none;
+  }
+}
+
+.other-tab {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  max-width: 34rem;
+  padding: 2rem var(--gap);
+}

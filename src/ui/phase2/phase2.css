@@ -1,0 +1,1830 @@
+/* Phase 2 and 3, and what their research adds to the page. Loaded after style.css, whose properties
+   it uses. The dark schemes are at the top, since everything else takes its colors from them. */
+
+/* Dark mode */
+
+.app.is-dark {
+  color-scheme: dark;
+
+  --background: #101010;
+  --surface: #191919;
+  --text: #ececec;
+  --muted: #a3a3a3;
+  --border: #8a8a8a;
+  --line: #3d3d3d;
+  --accent: #fff;
+  --on-accent: #000;
+  --fill: #3f3f3f;
+  --bar: #fff;
+  --good: #ececec;
+  --bad: #ececec;
+  --star: #ececec;
+  --star-text: #ececec;
+  --alarm: #ececec;
+  --on-alarm: #000;
+  --header: #000;
+  --on-header: #ececec;
+  --float: #333;
+}
+
+.app.is-dark.flag-color {
+  --background: #100e26;
+  --surface: #1a1739;
+  --text: #ebe9ff;
+  --muted: #a6a2d0;
+  --border: #625cab;
+  --line: #332f61;
+  --accent: #b0a4ff;
+  --on-accent: #14112f;
+  --fill: #372f7d;
+  --bar: #8f80ff;
+  --good: #4ed3a0;
+  --bad: #ff86a5;
+  --star: #f2b441;
+  --star-text: #f2b441;
+  --alarm: #c42f60;
+  --on-alarm: #fff;
+  --header: #0a0819;
+  --on-header: #ebe9ff;
+
+  --code: #b0a4ff;
+  --cash: #4ed3a0;
+  --ideas: #f2b441;
+  --hype: #f28bdd;
+  --bugs: #ff9a70;
+  --goodwill: #63c8e4;
+  --gems: #6fb9ff;
+  --float: #5a4300;
+  --shade: #5c1a4c;
+  --on-shade: #ffd3ec;
+  --shade-border: #c05fa3;
+}
+
+.app.is-dark.flag-juice {
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 6px 18px rgb(0 0 0 / 30%);
+}
+
+.is-dark.flag-color .write-code:hover:not(:disabled, [aria-disabled="true"]) {
+  background: #c8bfff;
+  color: var(--on-accent);
+}
+
+.is-dark.flag-color .ship-game:not(:disabled, [aria-disabled="true"]),
+.is-dark.flag-color .days .lit {
+  color: #1c1942;
+}
+
+.is-dark.flag-color .bonus-panel {
+  border-color: #7a5a14;
+  background: #2e2410;
+}
+
+/* It is yellow in the light and in the dark, so its text stays dark. */
+.app.is-dark.flag-color .tutorial {
+  color: #1c1942;
+}
+
+/* Small parts */
+
+.app h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+/* On the edge of the button, like the "new" tag, so that Hotkeys moves nothing when it comes. */
+.key {
+  position: absolute;
+  top: -0.5rem;
+  left: 0.375rem;
+  z-index: 1;
+  min-width: 1.125rem;
+  padding: 0 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.1875rem;
+  background: var(--surface);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  font-weight: normal;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.app .switch {
+  min-width: 3.25rem;
+  text-align: center;
+}
+
+.app .switch[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.ship-game small {
+  display: block;
+  font-weight: normal;
+}
+
+/* The middle of the page */
+
+.tab-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  min-width: 0;
+}
+
+.tab-page .hires {
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.tab-page .hire {
+  align-content: start;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tab-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  border-bottom: 2px solid var(--accent);
+}
+
+.app .tab {
+  padding: 0.5rem 0.875rem;
+  border-bottom: 0;
+  border-radius: calc(var(--radius) * 0.75) calc(var(--radius) * 0.75) 0 0;
+}
+
+.app .tab[aria-current] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+
+.shift-panel ol {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  padding-left: 1.25rem;
+  list-style: decimal;
+}
+
+.quiet-panel p + p {
+  margin-top: 0.5rem;
+}
+
+/* The new page arrives instead of just being there. With tabs it would play on every switch. */
+.app:not(.phase-1, .flag-tabs) .tab-page > .panel {
+  animation: settle 0.7s ease-out backwards;
+}
+
+.app:not(.phase-1, .flag-tabs) .tab-page > .panel:nth-child(2) {
+  animation-delay: 0.25s;
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+/* Portfolio */
+
+/* One low row, since the themes below it are what the player steers. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.25rem, 1fr));
+  gap: 0.25rem 0.75rem;
+}
+
+.tile dt {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.2;
+}
+
+/* The note goes on a line of its own when it does not fit next to the number. */
+.tile dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.375rem;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.tile dd b {
+  font-family: var(--number-font);
+  font-size: 1.125rem;
+  line-height: 1.2;
+}
+
+.tile small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+/* The tab has the same name. */
+.phase-2.flag-tabs .portfolio-panel > h2 {
+  display: none;
+}
+
+/* One line, whatever the names are. */
+.just-out {
+  overflow: hidden;
+  margin-top: 0.625rem;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.just-out span + span + span::before {
+  content: ", ";
+}
+
+.portfolio-panel h3 {
+  margin-top: 0.75rem;
+}
+
+/* The level is thin and in front, so that the part of the meter that is about right stays in sight
+   behind it, in black and white as well. */
+.design-meter {
+  position: relative;
+  height: 0.75rem;
+  margin: 0.25rem 0;
+  border: 1px solid var(--border);
+}
+
+.design-meter > span {
+  position: absolute;
+  inset-block: 0;
+}
+
+.design-zone {
+  border-inline: 1px dashed var(--border);
+  background: var(--fill);
+}
+
+.design-level {
+  inset: 0.1875rem 0;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+
+.design-meter.off .design-level {
+  background: var(--bad);
+}
+
+.design-text,
+.theme-prompt {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.theme-prompt q {
+  color: var(--text);
+  font-family: var(--mono);
+}
+
+.themes-note {
+  margin-left: 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: normal;
+}
+
+.themes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(11.5rem, 100%), 1fr));
+  gap: 0.75rem 0.625rem;
+  margin-top: 0.625rem;
+}
+
+.app .theme {
+  --heat: transparent;
+
+  container: theme / inline-size;
+
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0.375rem 0.5rem;
+  border-width: 2px;
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--heat) 16%, var(--surface));
+  color: var(--text);
+}
+
+.app .theme[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+
+/* The last one can't be switched off, but it is still switched on, so it must not look dead. */
+.app .theme[aria-disabled="true"] {
+  color: var(--text);
+}
+
+@media (hover: hover) {
+  .app .theme:hover:not([aria-disabled="true"]) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--heat) 28%, var(--surface));
+    color: var(--text);
+  }
+}
+
+.app .theme:active:not([aria-disabled="true"]) {
+  background: var(--fill);
+  color: var(--text);
+}
+
+/* Two hues with nothing in between. The word and the number say the same. */
+.flag-color .heat-cold {
+  --heat: #2f7fe0;
+}
+
+.flag-color .heat-cool {
+  --heat: color-mix(in srgb, #2f7fe0 45%, transparent);
+}
+
+.flag-color .heat-warm {
+  --heat: color-mix(in srgb, #f0791f 55%, transparent);
+}
+
+.flag-color .heat-hot {
+  --heat: #f0601f;
+}
+
+.theme .button-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.125rem 0.25rem;
+  align-items: baseline;
+  font-size: 0.8125rem;
+}
+
+.theme-name {
+  /* A long name is cut short before it can run into the number beside it. */
+  overflow: hidden;
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.theme-box {
+  display: inline-block;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.4);
+  background: var(--surface);
+  line-height: 1rem;
+  text-align: center;
+  vertical-align: top;
+}
+
+.theme[aria-pressed="true"] .theme-box {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.theme-heat {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.theme-heat b {
+  font-size: 0.875rem;
+}
+
+/* A narrow card has no room for the word next to a long name. The number says the same thing. */
+@container theme (max-width: 13.5rem) {
+  .theme-heat-word {
+    display: none;
+  }
+}
+
+.theme-heat [class^="trend-"] {
+  display: inline-block;
+  width: 0.75rem;
+  text-align: center;
+}
+
+.trend-up {
+  color: var(--good);
+}
+
+.trend-down {
+  color: var(--bad);
+}
+
+.theme-players,
+.forecast,
+.theme-next,
+.theme-flood {
+  grid-column: 1 / -1;
+}
+
+.theme-players {
+  color: var(--muted);
+}
+
+.theme-players > span {
+  display: inline-block;
+  width: 1rem;
+  margin-left: 0.25rem;
+}
+
+/* The past is gray and small. The line of the forecast has the color, and it is the one to act on. */
+.flag-graphs .theme-players {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.app .sparkline.theme-past {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 5rem;
+  height: 0.875rem;
+  margin: 0 0 0 auto;
+}
+
+.app :is(.theme-past, .rival-past) polyline {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.app .theme-past polygon {
+  fill: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+
+.chart-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  color: var(--muted);
+  font-size: 0.8125rem;
+}
+
+.chart-key i {
+  display: inline-block;
+  width: 1rem;
+  height: 0.5rem;
+  margin-right: 0.125rem;
+}
+
+.key-past {
+  border-top: 1.5px solid var(--muted);
+  background: color-mix(in srgb, var(--muted) 25%, transparent);
+}
+
+.key-next {
+  border-top: 2px solid var(--bar);
+  background: color-mix(in srgb, var(--bar) 16%, transparent);
+}
+
+.forecast {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 0.25rem;
+  overflow: visible;
+}
+
+.forecast-normal {
+  stroke: var(--muted);
+  stroke-dasharray: 2 3;
+  stroke-width: 1;
+}
+
+.forecast polygon {
+  fill: var(--bar);
+  opacity: 0.16;
+}
+
+.forecast polyline {
+  fill: none;
+  stroke: var(--bar);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.forecast circle {
+  fill: var(--bar);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+/* A gauge that is also the text. The heat above says what to make, and this is the one thing on the
+   card that says to stop, so it has to hold its own next to it. */
+.theme-flood {
+  position: relative;
+  display: flex;
+  gap: 0.25rem;
+  justify-content: space-between;
+  overflow: hidden;
+  margin-top: 0.1875rem;
+  padding: 0 0.375rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.4);
+  background: var(--surface);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.theme-flood > :not(.flood-level) {
+  position: relative;
+}
+
+.theme-flood > b {
+  font-weight: normal;
+}
+
+.flood-level {
+  position: absolute;
+  inset: 0;
+  background: var(--fill);
+  transform-origin: left;
+}
+
+.theme-flood.flooded {
+  border-color: var(--bad);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.flooded .flood-level {
+  background: color-mix(in srgb, var(--bad) 38%, var(--surface));
+}
+
+.flooded > b {
+  font-weight: 700;
+}
+
+.old-games ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
+  gap: 0 1.5rem;
+  margin: 0.25rem 0;
+  font-size: 0.8125rem;
+}
+
+.old-games li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--line);
+  transition: opacity 2s;
+}
+
+.old-games li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.old-games > p {
+  font-size: 0.8125rem;
+}
+
+/* The factory */
+
+.jobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.875rem 1.5rem;
+}
+
+.jobs input {
+  display: block;
+  width: 100%;
+  margin: 0.25rem 0;
+  accent-color: var(--accent);
+}
+
+.jobs p {
+  font-size: 0.8125rem;
+}
+
+.job-now {
+  /* Room for the longest text, since the numbers in it change while the slider moves. */
+  min-height: 2.8em;
+}
+
+.jobs .locked {
+  padding: 0.5rem 0.625rem;
+  border: 1px dashed var(--line);
+  border-radius: calc(var(--radius) * 0.75);
+  color: var(--muted);
+}
+
+.chores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.chores li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.chores p {
+  font-size: 0.8125rem;
+}
+
+.chore-off p {
+  color: var(--bad);
+}
+
+.focus-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  align-items: center;
+  margin-top: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.focus-picker > span {
+  flex: 0 0 100%;
+}
+
+.greed-auto {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 3.25rem;
+  margin: 0.5rem 0;
+  padding: 0.375rem 0.5rem;
+  border: 1px dashed var(--border);
+  border-radius: calc(var(--radius) * 0.75);
+  font-size: 0.8125rem;
+}
+
+.hand-tools > summary {
+  padding: 0.25rem 0;
+  color: var(--muted);
+}
+
+.hand-tools[open] > summary {
+  padding-bottom: 0.5rem;
+}
+
+.energy-chip {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.energy-full {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.energy {
+  font-size: 0.8125rem;
+}
+
+/* The meter. Each box is ten times the one before it, and it is also taller, so that the last ones
+   look like what they are. */
+
+.attention-panel {
+  --meter: var(--bar);
+}
+
+/* The name, the number and what comes next on one line, and what it means below that. */
+/* It wraps and is not a grid, because the number gets very large near the end and the chart takes
+   room beside it. In a grid the number ran into the note. Here the note drops to a line of its own. */
+.attention-now {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75rem;
+  align-items: baseline;
+}
+
+.attention-now .heading-note {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.attention-now h2 {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.attention-share {
+  font-family: var(--number-font);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.attention-text {
+  flex: 0 0 100%;
+  min-width: 0;
+  /* The remarks have different lengths. */
+  min-height: 2.8em;
+  font-size: 0.875rem;
+}
+
+.decades {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.25rem;
+  align-items: end;
+  margin-top: 0.375rem;
+}
+
+.decade-bar {
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) * 0.4);
+}
+
+.decade:nth-child(2) .decade-bar {
+  height: 0.625rem;
+}
+
+.decade:nth-child(3) .decade-bar {
+  height: 0.875rem;
+}
+
+.decade:nth-child(4) .decade-bar {
+  height: 1.125rem;
+}
+
+.decade:nth-child(5) .decade-bar {
+  height: 1.5rem;
+}
+
+.decade-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--meter);
+  transform-origin: left;
+  transition: transform 0.2s linear;
+}
+
+.decade-label {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8125rem;
+  text-align: right;
+}
+
+.decade.full .decade-label {
+  color: var(--text);
+}
+
+.decade.filling .decade-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+/* While it is next to nothing, it also takes next to no room. */
+.attention-small .attention-share {
+  font-size: 1.125rem;
+}
+
+.attention-small.reach-1 .attention-share {
+  font-size: 1.25rem;
+}
+
+.attention-small.reach-2 .attention-share {
+  font-size: 1.5rem;
+}
+
+.attention-small .attention-text {
+  overflow: hidden;
+  min-height: 0;
+  font-size: 0.8125rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attention-small .decade .decade-bar {
+  height: 0.375rem;
+}
+
+.attention-small .decade-label {
+  display: none;
+}
+
+/* Beside the meter, so that the panel does not get higher. Below it where there is no room. */
+.attention-split {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+}
+
+.attention-split > :first-child {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.attention-split > .log-chart {
+  flex: 1 1 12rem;
+  --chart-height: 5rem;
+}
+
+@media (max-width: 34rem) {
+  .attention-split > .log-chart {
+    --chart-height: 4rem;
+  }
+}
+
+.attention-small .attention-split > .log-chart {
+  --chart-height: 1.75rem;
+}
+
+.attention-split polyline {
+  stroke: var(--meter);
+}
+
+/* It gets louder as it goes. */
+.flag-color .reach-3 {
+  --meter: #e0701a;
+}
+
+.flag-color :is(.reach-4, .reach-all) {
+  --meter: var(--bad);
+}
+
+:is(.reach-3, .reach-4) .attention-share {
+  font-size: 2.25rem;
+}
+
+.reach-4 .attention-share {
+  font-size: 2.75rem;
+}
+
+:is(.reach-4, .reach-all) .attention-share {
+  color: var(--bad);
+}
+
+.reach-4 .decade.filling .decade-bar {
+  animation: throb 1.2s ease-in-out infinite;
+}
+
+@keyframes throb {
+  50% {
+    box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--meter) 35%, transparent);
+  }
+}
+
+/* The Generator */
+
+.generator {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 1rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.eye {
+  display: grid;
+  width: 4.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 2px solid var(--text);
+  border-radius: 100% 0;
+  rotate: 0deg;
+  overflow: hidden;
+}
+
+.eye > span {
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  transition: transform 1s;
+}
+
+.layoff {
+  display: grid;
+  grid-column: 1 / -1;
+  gap: 0.5rem;
+  justify-items: start;
+  margin-top: 0.25rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--border);
+  font-size: 0.8125rem;
+}
+
+.app .lay-off:not([aria-disabled="true"]) {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--surface);
+}
+
+.laid-off {
+  color: var(--muted);
+}
+
+.laid-off .owned::before {
+  content: "";
+}
+
+.hiring-note {
+  margin-bottom: 0.5rem;
+  color: var(--bad);
+  font-size: 0.8125rem;
+}
+
+/* The market */
+
+.rivals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.rival {
+  display: grid;
+  grid-template-rows: auto 1fr auto auto;
+  gap: 0.375rem;
+  padding: 0.625rem;
+  border: 1px solid var(--line);
+  border-radius: calc(var(--radius) * 0.75);
+  font-size: 0.8125rem;
+}
+
+.rival > .split-line {
+  font-size: 0.9375rem;
+}
+
+.flag-graphs .rival {
+  grid-template-rows: auto auto 1fr auto auto;
+}
+
+.rival-trend {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app .sparkline.rival-past {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1.25rem;
+  margin: 0;
+}
+
+.rival-hit {
+  border-color: var(--bad);
+}
+
+.rivals-gone {
+  display: grid;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.rival-news {
+  min-height: 2.8em;
+}
+
+.rival-buttons {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 0.375rem;
+}
+
+.rival-action small {
+  display: block;
+}
+
+.gem-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: 0.625rem;
+  margin-top: 0.625rem;
+}
+
+.app .gem-item {
+  width: 100%;
+  height: 100%;
+}
+
+.gem-item .button-text {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.125rem 0.5rem;
+}
+
+.gem-item small {
+  grid-column: 1 / -1;
+}
+
+.gem-price {
+  color: var(--gems);
+  font-weight: 700;
+}
+
+.app .gem-pack {
+  padding: 0.625rem;
+  border-width: 2px;
+  font-weight: 700;
+}
+
+.flag-color .gem-shop {
+  border-color: var(--gems);
+  background: color-mix(in srgb, var(--gems) 10%, var(--surface));
+}
+
+.flag-color .gem-pack:not([aria-disabled="true"]) {
+  border-color: #e09a00;
+  background: #ffc53d;
+  color: #1c1942;
+}
+
+/* Statistics */
+
+.history-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.75rem 1.5rem;
+}
+
+.history-charts h3 {
+  display: flex;
+  justify-content: space-between;
+}
+
+.history-note {
+  margin: 0.5rem 0 1rem;
+  font-size: 0.8125rem;
+}
+
+.stat-groups {
+  columns: 17rem;
+  column-gap: 2rem;
+}
+
+.stat-groups > div {
+  margin-bottom: 1rem;
+  break-inside: avoid;
+}
+
+.stat-groups .split-line {
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8125rem;
+}
+
+/* Research extras */
+
+.roadmap,
+.endless {
+  margin-top: 1rem;
+  font-size: 0.8125rem;
+}
+
+.roadmap li,
+.endless li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.75rem;
+  padding: 0.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+/* What hangs over the page */
+
+.app {
+  --below: 0rem;
+}
+
+.flag-newsTicker.phase-2 {
+  --below: 2rem;
+}
+
+/* Phase 3 has a strip of its own down here as well, see phase3.css. */
+
+.news-ticker {
+  position: sticky;
+  bottom: 0;
+  z-index: 6;
+  display: flex;
+  flex: none;
+  gap: 0.75rem;
+  align-items: center;
+  height: 2rem;
+  overflow: hidden;
+  padding: 0 var(--gap);
+  border-top: 1px solid var(--border);
+  background: var(--header);
+  color: var(--on-header);
+  font-size: 0.875rem;
+}
+
+.news-ticker > b {
+  flex: none;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+}
+
+.news-ticker > p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  animation: headline 0.6s ease-out;
+}
+
+@keyframes headline {
+  from {
+    opacity: 0;
+    transform: translateX(6rem);
+  }
+}
+
+/* Where it goes depends on the width of the screen, see the end of this file. */
+.event-card {
+  z-index: 9;
+  overflow-y: auto;
+  padding: 0.75rem;
+  border: 3px solid var(--mood);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 25%);
+  animation: arrive 0.35s ease-out;
+
+  --mood: var(--accent);
+}
+
+.event-bad {
+  --mood: var(--bad);
+}
+
+.event-good {
+  --mood: var(--good);
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: 0 2rem;
+  }
+}
+
+.app .event-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: baseline;
+  width: 100%;
+  padding: 0 0 0.375rem;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 1.0625rem;
+}
+
+.app .event-head:is(:hover, :active) {
+  background: none;
+  color: var(--text);
+}
+
+.event-head > b {
+  flex: 1;
+}
+
+.event-fold {
+  color: var(--accent);
+  font-size: 0.8125rem;
+  text-decoration: underline;
+}
+
+.event-card > p {
+  margin: 0.5rem 0 0.75rem;
+}
+
+.event-card ul {
+  display: grid;
+  gap: 0.625rem;
+}
+
+.app .event-choice {
+  width: 100%;
+}
+
+.event-choice .button-text {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.event-choice small {
+  display: block;
+  color: var(--muted);
+}
+
+.event-price {
+  text-align: right;
+}
+
+/* Over the end of the log, where the old lines are. The left column has buttons and dials down to
+   the footer. */
+@media (min-width: 52rem) {
+  .app:not(.phase-1) .corner {
+    position: fixed;
+    right: 1rem;
+    bottom: calc(var(--below) + 1rem);
+    z-index: 8;
+    display: grid;
+    gap: 0.5rem;
+    width: 20rem;
+    pointer-events: none;
+  }
+
+  .app:not(.phase-1) .corner > * {
+    position: static;
+    width: auto;
+    transform: none;
+  }
+
+  /* A higher stack would reach the research. What was earned is in the log anyway. */
+  .app:not(.phase-1) .corner:has(.notification:nth-child(2)) .toast {
+    display: none;
+  }
+}
+
+.app:not(.phase-1) .toast {
+  gap: 0.5rem;
+  padding: 0.375rem 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.app:not(.phase-1) .toast svg {
+  width: 1.5rem;
+}
+
+.notifications {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(var(--below) + 1rem);
+  z-index: 8;
+  display: grid;
+  gap: 0.5rem;
+  width: min(20rem, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.notification {
+  position: relative;
+  pointer-events: auto;
+  animation: headline 0.35s ease-out;
+}
+
+.app .notification-open {
+  width: 100%;
+  padding-right: 2.25rem;
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 25%);
+  color: var(--text);
+}
+
+.notification-open .button-text {
+  display: grid;
+}
+
+.notification-open small {
+  color: var(--muted);
+}
+
+.app .notification-close {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  padding: 0.125rem 0.5rem;
+  border: 0;
+}
+
+.boosts {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+}
+
+.boosts li {
+  padding: 0.125rem 0.5rem;
+  border: 1px solid var(--mood);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.boost-good {
+  --mood: var(--good);
+}
+
+.boost-bad {
+  --mood: var(--bad);
+}
+
+.settings-menu {
+  position: relative;
+}
+
+/* The header has a stack of its own, so it has to come up along with the menu that is in it. */
+.page-header:has(.settings-menu[open]) {
+  position: relative;
+  z-index: 20;
+}
+
+.settings-menu > .panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 0.625rem;
+  width: min(20rem, calc(100vw - 2rem));
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+
+.setting {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.setting input {
+  accent-color: var(--accent);
+}
+
+.setting small {
+  display: block;
+  color: var(--muted);
+}
+
+.setting-missing {
+  color: var(--muted);
+}
+
+.sleep-mode {
+  display: grid;
+  gap: 1rem;
+  place-content: center;
+  justify-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  padding: 1rem;
+  border: 0;
+  background: rgb(0 0 0 / 88%);
+  color: #fff;
+  text-align: center;
+  animation: arrive 1.5s ease-out;
+}
+
+.app .sleep-mode:focus {
+  outline: none;
+}
+
+.sleep-title {
+  font-size: 2rem;
+}
+
+/* The end of money */
+
+.resource-dead .resource-value {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-thickness: 0.125rem;
+}
+
+.resource-dead {
+  animation: die 15s ease-in forwards;
+}
+
+@keyframes die {
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Wide, before tabs: the middle grows as long as it likes, and the sides stay with the player. */
+@media (min-width: 76rem) and (min-height: 36rem) {
+  /* An event takes the place of the log. The research above it gives up some room at its lower end
+     if it has to, so none of its buttons move. */
+  .build:has(.event-card) {
+    grid-template-rows: minmax(0, auto) max-content;
+  }
+
+  .build:has(.event-card) > .log-panel {
+    display: none;
+  }
+
+  .event-card {
+    max-height: 65vh;
+  }
+
+  .build:has(.event-folded) {
+    grid-template-rows: fit-content(55%) minmax(0, 1fr) auto;
+  }
+
+  .build:has(.event-folded) > .log-panel {
+    display: flex;
+  }
+
+  /* They want the same corner. The event has a clock, and they only pretend to be in a hurry. */
+  .app:has(.event-card) .corner {
+    display: none;
+  }
+
+  .app:not(.phase-1, .flag-tabs) {
+    height: auto;
+    overflow: visible;
+  }
+
+  .app:not(.phase-1, .flag-tabs) :is(.actions, .build) {
+    position: sticky;
+    top: calc(var(--top-bars) + 0.5rem);
+    align-self: start;
+    max-height: calc(100vh - var(--top-bars) - var(--below) - 1rem);
+  }
+
+  .app:not(.phase-1, .flag-tabs) .build {
+    height: calc(100vh - var(--top-bars) - var(--below) - 1rem);
+  }
+
+  /* Before the page is scrolled, the title is above it as well. The last choice must not end up
+     below the edge. */
+  .app:not(.phase-1, .flag-tabs) .build:has(.event-card) {
+    height: calc(100vh - var(--top-bars) - var(--below) - 4.5rem);
+  }
+
+  /* On a low screen the last themes would not fit below a meter of full size. */
+  @media (max-height: 54rem) {
+    .phase-2.flag-tabs .attention-text {
+      min-height: 0;
+    }
+
+    .phase-2.flag-tabs .attention-panel:not(.attention-small) .attention-text .muted {
+      display: none;
+    }
+
+    .phase-2.flag-tabs .reach-4 .attention-share {
+      font-size: 2.25rem;
+    }
+
+    .phase-2.flag-tabs .decade:nth-child(4) .decade-bar {
+      height: 0.875rem;
+    }
+
+    .phase-2.flag-tabs .decade:nth-child(5) .decade-bar {
+      height: 1rem;
+    }
+  }
+
+  /* With tabs, the page fits in the window again. */
+  .flag-tabs .tab-page {
+    flex: 1;
+    min-height: 0;
+    margin: -0.5rem;
+    padding: 0.5rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .flag-tabs .tab-page > .panel {
+    flex: none;
+  }
+}
+
+@media not ((min-width: 76rem) and (min-height: 36rem)) {
+  /* Folded, the color has to do what the size cannot. */
+  .event-folded {
+    padding: 0.5rem 0.75rem;
+    background: var(--mood);
+    color: var(--surface);
+  }
+
+  .app .event-folded .event-head,
+  .app .event-folded .event-fold {
+    color: var(--surface);
+  }
+
+  .event-folded .bar {
+    display: block;
+    background: color-mix(in srgb, var(--surface) 35%, transparent);
+  }
+
+  .event-folded .bar > span {
+    background: var(--surface);
+  }
+
+  /* The page scrolls, so a list without an end has to keep to itself or nothing below it could be
+     reached. */
+  .app:not(.phase-1) .log-panel .scroll,
+  .endless {
+    max-height: 60vh;
+    overflow-y: auto;
+  }
+}
+
+/* In between, the left column has the room. The main buttons are at its top. */
+@media (min-width: 52rem) and (not ((min-width: 76rem) and (min-height: 36rem))) {
+  .tiles:has(.tile:nth-child(4)) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .event-card {
+    position: fixed;
+    bottom: calc(var(--below) + 1rem);
+    left: 1rem;
+    width: 17.5rem;
+  }
+
+  /* The left column stays on the screen, so what an open card covers there could not be scrolled
+     clear. The columns next to it can. */
+  .event-card:not(.event-folded) {
+    left: 19.5rem;
+    width: min(26rem, calc(100vw - 20.5rem));
+    max-height: calc(100vh - var(--top-bars) - var(--below) - 2rem);
+  }
+}
+
+@media (max-width: 51.99rem) {
+  .app {
+    --thumb-room: 5rem;
+  }
+
+  /* Once the factory runs, nothing has to be under the thumb. */
+  .app:is(:has(.hand-tools), .phase-3) {
+    --thumb-room: 0rem;
+
+    padding-bottom: 3rem;
+  }
+
+  .hand-tools .primary-actions {
+    position: static;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .app.phase-2 .primary-actions {
+    grid-template-columns: 3fr 2fr;
+  }
+
+  .app:not(.phase-1) .phone-ticker {
+    bottom: calc(var(--thumb-room) + env(safe-area-inset-bottom));
+  }
+
+  .news-ticker {
+    position: fixed;
+    inset: auto 0 calc(var(--thumb-room) + env(safe-area-inset-bottom));
+  }
+
+  /* The joke is at the end of a headline. Two small lines are as high as the one big line was. */
+  .news-ticker > p {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    white-space: normal;
+    font-size: 0.75rem;
+    line-height: 1.2;
+  }
+
+  .tab-page {
+    display: contents;
+  }
+
+  .hand-tools {
+    order: 5;
+  }
+
+  .tab-bar {
+    position: sticky;
+    top: var(--top-bars);
+    z-index: 4;
+    flex-wrap: nowrap;
+    gap: 0.125rem;
+    margin: 0 -0.75rem;
+    padding: 0.5rem 0.75rem 0;
+    overflow-x: auto;
+    background: var(--background);
+    scrollbar-width: none;
+  }
+
+  .app .tab {
+    flex: 1 0 auto;
+    padding: 0.5rem 0.375rem;
+    font-size: 0.875rem;
+    text-align: center;
+  }
+
+  /* A strip along the edge until the player opens it. The page gets longer by as much, so everything
+     can still be scrolled clear of it. */
+  .event-card {
+    position: fixed;
+    inset: auto 0 calc(var(--thumb-room) + var(--below) + env(safe-area-inset-bottom));
+    max-height: 60vh;
+    border-width: 3px 0 0;
+    border-radius: 0;
+  }
+
+  .app:has(.event-card) {
+    padding-bottom: calc(var(--thumb-room) + 7rem);
+  }
+
+  /* The alert about salaries sits right above the main buttons. */
+  .app:has(.unpaid-alert) .event-card {
+    bottom: calc(var(--thumb-room) + 5.5rem);
+  }
+
+  .notifications {
+    bottom: calc(var(--thumb-room) + var(--below) + 0.5rem);
+    right: 0.5rem;
+  }
+
+  /* More than two would be most of the page. The others show up as these get closed. */
+  .notifications > :nth-last-child(n + 3) {
+    display: none;
+  }
+
+  /* Both want the bottom edge, and only the event is really in a hurry. */
+  .app:has(.event-card) .notifications {
+    display: none;
+  }
+
+  /* Below the bars that stay on the screen, so that they cover neither the tabs nor the thumb. */
+  .app:not(.phase-1) .popups {
+    inset: calc(var(--top-bars) + 3.25rem) 0 auto;
+    width: min(24rem, calc(100vw - 1.5rem));
+  }
+
+  /* The choices of an open event are down there. What was earned is in the log anyway. */
+  .app:has(.event-card:not(.event-folded)) .toast {
+    display: none;
+  }
+
+  .boosts {
+    order: 1;
+  }
+
+  .job-now {
+    min-height: 4.2em;
+  }
+
+  /* The number gets a line of its own. Next to the name it would run into what comes next. */
+  .attention-now {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .attention-now h2 {
+    flex: 1 0 55%;
+  }
+
+  .attention-now .heading-note {
+    order: 1;
+  }
+
+  .attention-now .attention-share {
+    order: 2;
+  }
+
+  .attention-now .attention-text {
+    flex: 1 0 100%;
+    order: 3;
+  }
+
+  .attention-small .attention-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  /* Two lines whatever the prompt says, so that a look at another card moves nothing. */
+  .theme-prompt {
+    min-height: 2lh;
+  }
+
+  /* There is no room for it next to the longer names. */
+  .app:not(.phase-1) .resource-head .new-tag {
+    display: none;
+  }
+
+  .themes-note {
+    display: block;
+    margin: 0;
+  }
+
+  .theme-heat {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  /* On its own row there is room for the word again. */
+  .theme-heat-word {
+    display: inline;
+  }
+
+  .themes {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* There is no keyboard. */
+  .key {
+    display: none;
+  }
+
+  /* Nine numbers have to fit in two rows, since the bar stays on the screen. */
+  .app:not(.phase-1) .resources-inner {
+    grid-template-columns: 1.25fr 1.15fr repeat(3, minmax(0, 1fr));
+    gap: 0.25rem 0.375rem;
+  }
+
+  .app:not(.phase-1) .resource {
+    min-width: 0;
+  }
+
+  .app:not(.phase-1) .resource-name {
+    font-size: 0.6875rem;
+    letter-spacing: -0.02em;
+  }
+
+  .app:not(.phase-1) .resource-value {
+    font-size: 0.9375rem;
+  }
+
+  .app:not(.phase-1) .resource-rate {
+    overflow: hidden;
+    font-size: 0.625rem;
+  }
+
+  /* A narrow column has no room for the tag next to the name, and it would cover the next one. */
+  .resource-name {
+    overflow: hidden;
+  }
+
+  .resource-head .new-tag {
+    margin-left: 0.125rem;
+    padding: 0 0.125rem;
+    font-size: 0.625rem;
+  }
+}
+
+.hotkeys-off .key {
+  display: none;
+}
+
+/* The player asked for it in the settings, so the same as for prefers-reduced-motion. */
+.less-motion *,
+.less-motion *::before {
+  /* biome-ignore lint/complexity/noImportantStyles: it has to win over every rule that moves something. */
+  animation: none !important;
+  /* biome-ignore lint/complexity/noImportantStyles: it has to win over every rule that moves something. */
+  transition: none !important;
+}
+
+.app.less-motion.flag-juice button:active:not(:disabled, [aria-disabled="true"]) {
+  transform: none;
+}
+
+.less-motion .float {
+  display: none;
+}

@@ -1,0 +1,25 @@
+exclude = ["dist/**", "node_modules/**", "package-lock.json"]
+
+# This formats, lints, and sorts imports.
+[commands.biome]
+type = "both"
+include = ["**/*.css", "**/*.html", "**/*.js", "**/*.json", "**/*.ts", "**/*.tsx"]
+# One run for all the files is much faster than one for each.
+invoke = "once"
+path-args = "file"
+working-dir = "root"
+cmd = ["$PRECIOUS_ROOT/node_modules/.bin/biome", "check", "--error-on-warnings"]
+tidy-flags = "--write"
+ok-exit-codes = 0
+lint-failure-exit-codes = 1
+expect-stderr = true
+
+[commands.tsc]
+type = "lint"
+include = ["**/*.ts", "**/*.tsx", "tsconfig*.json"]
+invoke = "once"
+path-args = "none"
+working-dir = "root"
+cmd = ["npm", "run", "--silent", "typecheck"]
+ok-exit-codes = 0
+lint-failure-exit-codes = [1, 2]
