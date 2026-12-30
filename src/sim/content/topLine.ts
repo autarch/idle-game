@@ -23,6 +23,11 @@ export interface TopLineText {
   later?: Partial<Record<2 | 3, string>>;
 }
 
+// Added to what the tooltip says about bugs while there are none and the studio fixes faster than
+// it makes them. The number is below 0 then, and the pile stays at 0, which needs a word.
+export const BUGS_ROOM_TEXT =
+  "No bugs right now. This is how much faster you fix than you make, so it is the room you have before bugs pile up.";
+
 export const TOP_LINE_TEXT: Readonly<Record<TopLineId, TopLineText>> = {
   code: {
     name: "Lines of code",
@@ -98,6 +103,7 @@ export const FACTOR_LABELS = {
   salaries: "Salaries",
   you: "You",
   crowd: "Players writing in",
+  regulars: "Regulars, from games kept up to date",
   designers: "Designers",
   unpaid: "Pay that staff did not get",
   marketers: "Marketers and scripts",
@@ -108,7 +114,6 @@ export const FACTOR_LABELS = {
   testers: "Fixed by testers",
   bugSlider: "Fixed by the factory",
   retired: "Left with old games",
-  spare: "No bugs left to fix",
   base: "To start with",
   stars: "Ratings",
   grudge: "What people remember",

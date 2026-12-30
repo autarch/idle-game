@@ -10,6 +10,7 @@ import { NOTIFICATION_LINES } from "../../sim/content/platformDarkPatterns";
 import { EXPANSIONS, FINAL_DEPTH, RECURSION_RESEARCH } from "../../sim/content/recursion";
 import { RESEARCH } from "../../sim/content/research";
 import type { OneOffDef } from "../../sim/content/types";
+import { designRate } from "../../sim/platform";
 import { attention, nextGameCode } from "../../sim/rates";
 import { type EndingStage, type GameState, takeId } from "../../sim/state";
 import { STEP, tick } from "../../sim/tick";
@@ -58,7 +59,7 @@ function own(state: GameState, research: readonly OneOffDef[]): void {
   }
 }
 
-// Buys Game Engine for real, so that the page changes the way it does for a player.
+// Buys the Engine for real, so that the page changes the way it does for a player.
 export function enterPhase2(state: GameState): void {
   if (state.phase > 1) {
     return;
@@ -157,6 +158,21 @@ export function designWith(state: GameState, designers: number): void {
   // It would design everything, whatever the number of designers is.
   delete state.owned.generatorDesign;
   state.owned.designer = designers;
+  tick(state, STEP);
+}
+
+// Leaves the last step to the sim, so that the ideas come out the way they do in a game.
+export function pitchReady(state: GameState): void {
+  if (state.phase !== 2) {
+    revealPhase2(state);
+  }
+  state.milestones.designRevealed ??= state.time;
+  state.owned.buildServer ??= 1;
+  if (designRate(state) <= 0) {
+    state.owned.designer = 1;
+  }
+  state.pitch.offer = null;
+  state.pitch.progress = 1;
   tick(state, STEP);
 }
 

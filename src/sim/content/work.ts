@@ -37,8 +37,9 @@ export const BUG_CHURN = 0.6;
 // Ideas the player has alone, once ideas have appeared.
 export const IDEAS_PER_SECOND = 0.025;
 // Players send feedback. Some of it is an idea. This is multiplied by the square root of the number
-// of players, so that a crowd helps but does not replace designers.
-export const IDEAS_PER_ROOT_PLAYER = 0.0015;
+// of players, so that a crowd helps but does not replace designers. Regulars send more on top of
+// this. See KEPT_IDEAS.
+export const IDEAS_PER_ROOT_PLAYER = 0.00075;
 export const IDEAS_PER_SHIP = 1;
 // Each game teaches this much more than the one before it.
 export const IDEAS_PER_SHIP_GROWTH = 0.1;
@@ -49,7 +50,3 @@ export const HYPE_PER_SHIP = 4;
 export const FORUM_COOLDOWN_SECONDS = 30;
 // New players are multiplied by 1 plus the square root of hype times this.
 export const HYPE_PLAYERS_PER_ROOT = 0.12;
-
-// How many the Buy x10 button buys. The command takes any count, and the research only puts the
-// button on the screen.
-export const BULK_BUY_COUNT = 10;

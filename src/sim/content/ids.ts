@@ -20,3 +20,7 @@ export const PLATFORM_DARK_PATTERN_IDS = [
 
 export const THEME_IDS = ["cats", "space", "dungeons", "farming", "robots", "swamps"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
+
+// The kinds of pitch that designers come up with. The table is in content/pitches.ts.
+export const PITCH_KIND_IDS = ["sequel", "newGenre", "polish", "tieIn", "survey"] as const;
+export type PitchKindId = (typeof PITCH_KIND_IDS)[number];

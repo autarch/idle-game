@@ -28,7 +28,9 @@ import type { PanelProps } from "../types";
 import { label } from "../words";
 import { DesignSection } from "./Design";
 import { type Outlook, outlook, withoutPeak } from "./forecast";
+import { heatWord } from "./heat";
 import { OldGames } from "./OldGames";
+import { PitchSection } from "./Pitches";
 
 // The top row of a keyboard, in the order of the cards.
 export const THEME_KEYS: Readonly<Record<ThemeId, string>> = {
@@ -40,14 +42,6 @@ export const THEME_KEYS: Readonly<Record<ThemeId, string>> = {
   swamps: "Y",
 };
 
-// Each word is used from this much appeal up to the next one.
-const HEAT: readonly [number, string][] = [
-  [0, "cold"],
-  [0.55, "cool"],
-  [0.85, "fine"],
-  [1.15, "warm"],
-  [1.45, "hot"],
-];
 const ARROWS = { up: "↗", down: "↘", flat: "→" } as const;
 // The share of its pull that a theme loses to the flood. From here on it is loud about it.
 const FLOODED = 0.08;
@@ -121,7 +115,7 @@ function ThemeCard(props: CardProps) {
   const { players, target, flood } = state.portfolio.themes[theme];
   const { name } = THEMES[theme];
   const appeal = themeAppeal(state, theme);
-  const heat = HEAT.findLast(([from]) => appeal >= from)?.[1] ?? "cold";
+  const heat = heatWord(appeal);
   const prompt = themePrompt(state, theme);
   const lost = 1 - floodMult(state, theme);
   const flooded = lost >= FLOODED;
@@ -300,6 +294,7 @@ export function PortfolioPanel(props: PanelProps) {
       </dl>
       {state.phase === 2 && reached(state, "themesRevealed") && <Themes {...props} />}
       <DesignSection {...props} />
+      <PitchSection {...props} />
       {newest.length > 0 && (
         <p class="just-out">
           <span class="muted">Just out:</span>{" "}

@@ -7,6 +7,7 @@ import { gamesSystem } from "./games";
 import { milestonesSystem } from "./milestones";
 import { goodwillSystem } from "./mood";
 import { crunchSystem, payrollSystem } from "./payroll";
+import { pitchesSystem } from "./pitches";
 import { dataSystem, factorySystem, portfolioSystem } from "./platform";
 import { autoClickerSystem, messagesSystem, recursionSystem } from "./recursion";
 import { reviewsSystem } from "./reviews";
@@ -32,6 +33,7 @@ export const SYSTEMS: readonly System[] = [
   gamesSystem,
   portfolioSystem,
   rivalsSystem,
+  pitchesSystem,
   timersSystem,
   goodwillSystem,
   reviewsSystem,

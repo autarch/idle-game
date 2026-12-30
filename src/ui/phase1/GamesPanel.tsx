@@ -1,4 +1,4 @@
-import { UPDATE_BELOW_FRESHNESS } from "../../sim/content/games";
+import { UPDATE_BELOW_FRESHNESS, UPDATE_COST_GROWTH } from "../../sim/content/games";
 import type { MilestoneId } from "../../sim/content/milestones";
 import { reached } from "../../sim/milestones";
 import {
@@ -29,7 +29,7 @@ function UpdateButton({ state, game, derived, shipped }: PanelProps & { shipped:
       label={
         stillNew
           ? `Still new. ${shipped.name} does not need an update yet.`
-          : `Update ${shipped.name} for ${formatNumber(state, cost)} lines`
+          : `Update ${shipped.name} for ${formatNumber(state, cost)} lines. The one after costs x${UPDATE_COST_GROWTH}.`
       }
       progress={stillNew ? undefined : state.resources.code / cost}
     >
@@ -41,9 +41,13 @@ function UpdateButton({ state, game, derived, shipped }: PanelProps & { shipped:
 function GameRow(props: PanelProps & { shipped: Game }) {
   const { state, history, shipped } = props;
   const percent = `${Math.round(shipped.freshness * 100)}%`;
+  const regulars = Math.round(shipped.kept * 100);
   return (
     <tr>
-      <td>{shipped.name}</td>
+      <td>
+        {shipped.name}
+        {regulars > 0 && <small class="regulars">{regulars}% regulars</small>}
+      </td>
       <td class="number">
         {formatNumber(state, shipped.players)}
         {hasFlag(state, "graphs") && <Sparkline points={history.of(shipped.id)} />}
@@ -146,6 +150,12 @@ export function GamesPanel(props: PanelProps) {
           </tbody>
         </table>
         {reached(state, "researchRevealed") && <ScoreNote {...props} />}
+        {reached(state, "updatesRevealed") && live.length > 0 && (
+          <p class="score-note muted">
+            Each update of a game costs x{UPDATE_COST_GROWTH} the last one. Some of its players stay
+            as regulars.
+          </p>
+        )}
         {retired.length > 0 && (
           <details class="retired">
             <summary>Games nobody plays anymore ({retired.length})</summary>

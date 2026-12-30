@@ -2,6 +2,11 @@ import { type Command, canApply } from "../src/sim/commands";
 import { ONE_OFFS_BY_ID } from "../src/sim/content";
 import { STAFF_SHARES, STAFF_SHARES_BY_FOCUS } from "../src/sim/content/automation";
 import { CODERS } from "../src/sim/content/coders";
+import {
+  AUTO_UPDATE_BELOW_FRESHNESS,
+  AUTO_UPDATE_SHARE_MAX,
+  AUTO_UPDATE_SHARE_MIN,
+} from "../src/sim/content/games";
 import { DARK_PATTERN_IDS, PLEDGE_ID, type StaffId } from "../src/sim/content/ids";
 import { RESEARCH } from "../src/sim/content/research";
 import { STAFF_BY_ID } from "../src/sim/content/staff";
@@ -10,10 +15,15 @@ import { bestGreed } from "../src/sim/greed";
 import { reached } from "../src/sim/milestones";
 import { automationOn, automationUnlocked, platformIncome } from "../src/sim/platform";
 import { repeatableCost } from "../src/sim/purchases";
-import { bugHarm, liveGames, nextGameCode, updateCode } from "../src/sim/rates";
+import { bugHarm, factoryRuns, liveGames, nextGameCode } from "../src/sim/rates";
 import { canAfford } from "../src/sim/resources";
 import { type GameState, ownedCount } from "../src/sim/state";
-import { autoUpdatesRunning } from "../src/sim/updates";
+import {
+  autoUpdateInfo,
+  autoUpdatesRunning,
+  autoUpdatesUnlocked,
+  updateWorth,
+} from "../src/sim/updates";
 import {
   BALANCED,
   createPlatformPlayer,
@@ -47,7 +57,11 @@ export interface PlayerOptions extends PlatformOptions, RecursionOptions {
   darkPatterns: boolean;
   // The percent of new code that automatic updates get, or "off". Left out, the player never
   // touches the switch, which leaves it on at the share it comes with.
-  autoUpdates?: number | "off";
+  // "state" moves the share by what the screen says about the next update.
+  autoUpdates?: number | "off" | "state";
+  // Updates by hand, while the studio does not do them. Left out, the player presses the button
+  // for every update that is a better deal than a new game.
+  handUpdates?: boolean;
 }
 
 // Returns a function that gives the clicks due by now for a player who clicks at a steady rate.
@@ -63,6 +77,9 @@ export function steadyClicks(perSecond: number): (state: GameState) => number {
   };
 }
 
+// Seconds between two looks at the share for updates, for a player who moves it.
+const SHARE_EVERY = 60;
+
 const ENGINE_ID = "gameEngine";
 const ENGINE = RESEARCH.find(({ id }) => id === ENGINE_ID);
 
@@ -75,7 +92,7 @@ function research(state: GameState, darkPatterns: boolean): Command[] {
       ownedCount(state, id) === 0 &&
       !skip.includes(id) &&
       visibleWhen(state) &&
-      // Once the Game Engine is on the list, only small things are worth a delay.
+      // Once the Engine is on the list, only small things are worth a delay.
       (id === ENGINE_ID || !engineVisible || (cost.ideas ?? 0) < engineIdeas * 0.1),
   ).toSorted((a, b) => (a.cost.ideas ?? 0) - (b.cost.ideas ?? 0));
   return wanted.map(({ id }) => ({ type: "buyOneOff", id }));
@@ -118,34 +135,59 @@ function hire(state: GameState, derived: Derived, hiring: PlatformOptions["hirin
   return commands;
 }
 
-function shipAndUpdate(state: GameState, derived: Derived): Command[] {
-  const engineIdeas = ENGINE?.cost.ideas ?? 0;
+function shipAndUpdate(state: GameState, derived: Derived, handUpdates: boolean): Command[] {
   const shipCost = nextGameCode(state, derived);
-  // Save up for the Game Engine when it is close, but a game that leaves enough code is still free.
-  const saving = reached(state, "engineRevealed") && state.resources.ideas > engineIdeas * 0.9;
+  // Save up for the Engine when it is close, but a game that leaves enough code is still free.
+  const saving = savesForEngine(state);
   if (saving && state.resources.code < shipCost + (ENGINE?.cost.code ?? 0)) {
     return [];
   }
   const commands: Command[] = [{ type: "shipGame" }];
-  // With automatic updates on, the studio does this by itself, and sooner.
-  if (autoUpdatesRunning(state)) {
+  // With automatic updates on, the studio does this by itself.
+  if (autoUpdatesRunning(state) || !handUpdates) {
     return commands;
   }
   for (const game of liveGames(state)) {
-    // An update is a deal when it brings back a good share of a new game for less code.
-    if (game.freshness < 0.35 && updateCode(game, derived) < shipCost * 0.35 * game.appeal) {
-      if (game.size > shipCost * 0.4) {
-        commands.push({ type: "updateGame", id: game.id });
-      }
+    if (
+      game.freshness < AUTO_UPDATE_BELOW_FRESHNESS &&
+      updateWorth(state, game, derived) >= HAND_UPDATE_WORTH
+    ) {
+      commands.push({ type: "updateGame", id: game.id });
     }
   }
   return commands;
+}
+
+const savesForEngine = (state: GameState): boolean =>
+  reached(state, "engineRevealed") && state.resources.ideas > (ENGINE?.cost.ideas ?? 0) * 0.9;
+
+// A player presses Update when it is at least this good a deal next to a new game.
+const HAND_UPDATE_WORTH = 1;
+const SHARE_STEP = 5;
+
+// What a player who reads the line under the slider does with it: a step down when it says the
+// next update is a poor deal, a step up when it says good updates wait in line. And all of the
+// code goes to the Engine at the end.
+function moveShare(state: GameState, derived: Derived): Command[] {
+  if (!autoUpdatesUnlocked(state) || factoryRuns(state)) {
+    return [];
+  }
+  if (savesForEngine(state)) {
+    return [{ type: "setAutoUpdates", on: false }];
+  }
+  const { share } = state.autoUpdate;
+  const { advice } = autoUpdateInfo(state, derived);
+  let wanted =
+    advice === "lower" ? share - SHARE_STEP : advice === "raise" ? share + SHARE_STEP : share;
+  wanted = Math.min(AUTO_UPDATE_SHARE_MAX, Math.max(AUTO_UPDATE_SHARE_MIN, wanted));
+  return [{ type: "setAutoUpdates", on: true, share: wanted }];
 }
 
 export function createPlayer(options: PlayerOptions): Policy {
   const clicks = steadyClicks(options.clicksPerSecond);
   const playPlatform = createPlatformPlayer(options, options.darkPatterns);
   let nextAct = 0;
+  let nextShare = 0;
   let greedSet = false;
 
   const setGreed = (state: GameState, derived: Derived): Command[] => {
@@ -197,10 +239,18 @@ export function createPlayer(options: PlayerOptions): Policy {
       if (state.phase === 2) {
         commands.push(...playPlatform(state));
       } else {
-        commands.push(...research(state, options.darkPatterns), ...shipAndUpdate(state, derived));
+        commands.push(
+          ...research(state, options.darkPatterns),
+          ...shipAndUpdate(state, derived, options.handUpdates ?? true),
+        );
       }
       commands.push(...setGreed(state, derived), ...setCrunch(state));
-      if (options.autoUpdates !== undefined) {
+      if (options.autoUpdates === "state") {
+        if (state.time >= nextShare) {
+          nextShare = state.time + SHARE_EVERY;
+          commands.push(...moveShare(state, derived));
+        }
+      } else if (options.autoUpdates !== undefined) {
         commands.push(
           options.autoUpdates === "off"
             ? { type: "setAutoUpdates", on: false }
@@ -253,6 +303,7 @@ const ACTIVE: PlayerOptions = {
   layOff: true,
   answerEvents: true,
   hiring: "balanced",
+  autoUpdates: "state",
   split: "staged",
   idlers: "mix",
   overhead: true,
@@ -291,6 +342,9 @@ export const POLICIES = {
         layOff: true,
         answerEvents: true,
         hiring: "balanced",
+        // A pitch waits a while for them, and they go by rules of thumb.
+        pitches: "simple",
+        pitchDelay: 20,
         // They leave the sliders where they were, and bring the idle ones back when they look.
         split: { games: 30, players: 30, build: 40 },
         idlers: "reengage",

@@ -2,13 +2,17 @@ import { renderToString } from "preact-render-to-string";
 import { describe, expect, it } from "vitest";
 import { phase2State, revealedState, shipOne } from "../../tests/helpers";
 import { EVENTS } from "../sim/content/events";
+import { AUTO_UPDATE_ADVICE } from "../sim/content/games";
 import { MACHINES } from "../sim/content/generator";
+import type { RepeatableDef } from "../sim/content/types";
 import { CRUNCH_SOLO_START_BELOW } from "../sim/content/work";
 import { derive } from "../sim/derived";
 import { designInfo } from "../sim/platform";
-import { recommendedResearch } from "../sim/purchases";
+import { maxAffordable, recommendedResearch, repeatableCost } from "../sim/purchases";
 import { studioRates, updateCode } from "../sim/rates";
 import type { GameState, OpenEvent } from "../sim/state";
+import { autoUpdateInfo } from "../sim/updates";
+import { formatCost } from "./format";
 import { CrunchPanel } from "./phase1/CrunchPanel";
 import { GamesPanel } from "./phase1/GamesPanel";
 import { ResearchPanel } from "./phase1/ResearchPanel";
@@ -19,15 +23,34 @@ import { EventCard } from "./phase2/EventCard";
 import { MachinePanel } from "./phase2/MachinePanel";
 import { PortfolioPanel } from "./phase2/PortfolioPanel";
 import { StatisticsPanel } from "./phase2/StatisticsPanel";
+import { press } from "./testButtons";
 import type { PanelProps } from "./types";
 
-function draw(state: GameState, Panel: (props: PanelProps) => unknown): string {
+type Panel = (props: PanelProps) => unknown;
+
+function element(state: GameState, panel: Panel, game: unknown) {
   const derived = derive(state);
   const studioHistory = { recent: () => [] };
-  const props = { state, derived, rates: studioRates(state, derived), game: {}, studioHistory };
-  const Component = Panel as (props: PanelProps) => preact.JSX.Element;
-  return renderToString(<Component {...(props as unknown as PanelProps)} />);
+  const props = { state, derived, rates: studioRates(state, derived), game, studioHistory };
+  const Component = panel as (props: PanelProps) => preact.JSX.Element;
+  return <Component {...(props as unknown as PanelProps)} />;
 }
+
+const draw = (state: GameState, panel: Panel): string => renderToString(element(state, panel, {}));
+
+describe("regulars", () => {
+  it("are named next to the games that have some", () => {
+    const state = shipOne(revealedState());
+    const [game] = state.games;
+    if (game === undefined) {
+      throw new Error("no game");
+    }
+    expect(draw(state, GamesPanel)).not.toContain("% regulars");
+    game.kept = 0.25;
+    expect(draw(state, GamesPanel)).toContain("25% regulars");
+    expect(draw(state, GamesPanel)).toContain("costs x2 the last one");
+  });
+});
 
 describe("automatic updates", () => {
   function withUpdates(): GameState {
@@ -44,6 +67,15 @@ describe("automatic updates", () => {
     const html = draw(state, GamesPanel);
     expect(html).toContain("use up to 40% of new code");
     expect(html).toContain('type="range"');
+  });
+
+  it("gives the advice of the sim, how it picks, and how many regulars there are", () => {
+    const state = withUpdates();
+    const html = draw(state, GamesPanel);
+    const { advice } = autoUpdateInfo(state, derive(state));
+    expect(html).toContain(AUTO_UPDATE_ADVICE[advice]);
+    expect(html).toContain("the stalest game goes first");
+    expect(html).toContain("Regulars: <b>0%</b>");
   });
 
   it("says what the code is for, or that there is nothing to update", () => {
@@ -130,17 +162,48 @@ describe("hiring focus", () => {
   });
 });
 
-describe("buy x10", () => {
-  it("is on every machine", () => {
+describe("buy max", () => {
+  function withMachines(): GameState {
     const state = phase2State();
-    const visible = MACHINES.filter((def) => def.visibleWhen(state));
+    state.owned.dataCenter = 1;
     state.flags.bulkBuy = true;
+    return state;
+  }
+
+  const disabledMax = /<button[^>]*class="command buy buy-max"[^>]*aria-disabled="true"/g;
+
+  it("says how many and for how much, and buys that many", () => {
+    const state = withMachines();
+    state.resources.cash = 1e8;
+    const { count, cost } = maxAffordable(state, "gpu");
+    expect(count).toBeGreaterThan(1);
     const html = draw(state, MachinePanel);
-    for (const { name } of visible) {
-      expect(html).toMatch(new RegExp(`10: ${name},`));
-    }
+    expect(html).toContain(`Max x${count}<small>${formatCost(state, cost)}`);
+    expect(
+      press((game) => element(state, MachinePanel, game), new RegExp(`max: ${count} `)),
+    ).toEqual([{ type: "buyRepeatable", id: "gpu", count }]);
+  });
+
+  it("stays in its place, disabled, when there is not enough for two", () => {
+    const state = withMachines();
+    state.resources.cash = 0;
+    const visible = MACHINES.filter((def) => def.visibleWhen(state));
+    expect(visible.length).toBeGreaterThan(0);
+    const html = draw(state, MachinePanel);
+    expect(html.match(disabledMax)).toHaveLength(visible.length);
+    expect(html).not.toMatch(/Max x\d/);
+    expect(draw(state, StaffPanel)).toMatch(disabledMax);
+    const one = repeatableCost(state, MACHINES[0] as RepeatableDef, 1);
+    state.resources.cash = one.cash ?? 0;
+    expect(maxAffordable(state, "gpu").count).toBe(1);
+    expect(draw(state, MachinePanel)).not.toMatch(/Max x\d/);
+  });
+
+  it("is not there before the research", () => {
+    const state = phase2State();
     delete state.flags.bulkBuy;
-    expect(draw(state, MachinePanel)).not.toContain("x10");
+    expect(draw(state, MachinePanel)).not.toContain("buy-max");
+    expect(draw(state, StaffPanel)).not.toContain("buy-max");
   });
 });
 

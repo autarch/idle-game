@@ -1,16 +1,24 @@
 import type { Command } from "../src/sim/commands";
 import type { HiringFocus } from "../src/sim/content/automation";
 import { EVENTS_BY_ID } from "../src/sim/content/events";
-import { PLATFORM_DARK_PATTERN_IDS, THEME_IDS, type ThemeId } from "../src/sim/content/ids";
+import {
+  type PitchKindId,
+  PLATFORM_DARK_PATTERN_IDS,
+  THEME_IDS,
+  type ThemeId,
+} from "../src/sim/content/ids";
+import { SURVEY_DATA_SECONDS, TIE_IN_CASH_SECONDS } from "../src/sim/content/pitches";
 import { PLATFORM_RESEARCH } from "../src/sim/content/platform";
 import { GEM_ITEMS } from "../src/sim/content/platformDarkPatterns";
 import { RESEARCH } from "../src/sim/content/research";
-import { BULK_BUY_COUNT } from "../src/sim/content/work";
+import { type Derived, derive } from "../src/sim/derived";
 import { reached } from "../src/sim/milestones";
+import { type PitchOptionInfo, pitchInfo, pitchPull } from "../src/sim/pitches";
 import {
   automationOn,
   automationUnlocked,
   canBuyGemItem,
+  dataRate,
   designInfo,
   floodMult,
   gemPackPrice,
@@ -21,7 +29,8 @@ import {
   themeAppeal,
   themeForecast,
 } from "../src/sim/platform";
-import { factoryRuns, jobUnlocked } from "../src/sim/rates";
+import { maxAffordable } from "../src/sim/purchases";
+import { bugHarm, factoryRuns, ideaRate, jobUnlocked } from "../src/sim/rates";
 import { type GameState, hasFlag, JOB_IDS, type JobId, ownedCount } from "../src/sim/state";
 
 // How a pretend player plays phase 2. The parts about hiring, greed, and clicks are the same as in
@@ -42,6 +51,13 @@ export interface PlatformOptions {
   // What gets hired more of: programmers for more games, designers for better ones. "tuned" looks
   // at the design panel and hires what the studio is short of.
   hiring: HiringFocus | "tuned";
+  // Which pitch the player takes. "state" works out what each one is worth to the studio right
+  // now. "simple" goes by three rules of thumb and looks at nothing but the cards. "first" takes
+  // the first, "never" lets them wait for good, and the name of a kind takes that kind whenever
+  // it is on the table and the first one if not. Left out, it is "state".
+  pitches?: "state" | "simple" | "first" | "never" | PitchKindId;
+  // Seconds a pitch waits before this player gets around to it.
+  pitchDelay?: number;
 }
 
 export const BALANCED: Record<JobId, number> = {
@@ -176,6 +192,128 @@ function gems(state: GameState): Command[] {
   return commands;
 }
 
+// Seconds until the studio can pay for the research it would buy next, for each thing that
+// research costs. This is what the player is waiting for.
+function waits(state: GameState, derived: Derived, darkPatterns: boolean): Record<string, number> {
+  const [next] = research(state, darkPatterns);
+  const def = PLATFORM_RESEARCH.find(({ id }) => next?.type === "buyOneOff" && id === next.id);
+  const rates: Record<string, number> = {
+    cash: platformIncome(state, derived),
+    data: dataRate(state, derived),
+    ideas: ideaRate(state, derived),
+  };
+  const short: Record<string, number> = {};
+  for (const [id, cost] of Object.entries(def?.cost ?? {})) {
+    const have = state.resources[id as keyof GameState["resources"]] ?? 0;
+    const rate = rates[id] ?? 0;
+    short[id] = have >= cost ? 0 : rate > 0 ? (cost - have) / rate : Infinity;
+  }
+  return short;
+}
+
+// How many seconds sooner the next research comes with this many seconds more of one resource.
+function saved(short: Record<string, number>, id: string, seconds: number): number {
+  const all = Object.values(short);
+  const before = Math.max(0, ...all);
+  const others = Math.max(
+    0,
+    ...Object.entries(short).map(([key, wait]) => (key === id ? 0 : wait)),
+  );
+  const after = Math.max(others, (short[id] ?? 0) - seconds);
+  return Number.isFinite(before) ? before - after : 0;
+}
+
+// What a polish pass is worth at the most, and what a grudge costs for each point, both in seconds
+// of everything the studio makes.
+const POLISH_WORTH = 300;
+const GRUDGE_COST = 4;
+// Below this, a player with ideas to spare asks for other pitches.
+const REDRAW_BELOW = 60;
+// What the player who goes by simple rules calls a theme in fashion, and bugs that hurt.
+const SIMPLE_APPEAL = 1.2;
+const SIMPLE_BUG_HARM = 0.2;
+// What data is worth when nothing waits for it, next to when something does.
+const DATA_WORTH = 0.5;
+
+// What an idea is worth right now, in seconds of what the studio makes. It is a rule of thumb, as
+// good as a player who reads the cards and looks at the themes and at what they are saving for.
+export function pitchWorth(
+  state: GameState,
+  option: PitchOptionInfo,
+  derived: Derived,
+  darkPatterns: boolean,
+): number {
+  const short = waits(state, derived, darkPatterns);
+  const targets = THEME_IDS.filter((id) => state.portfolio.themes[id].target);
+  const usual = targets.reduce((sum, id) => sum + themeAppeal(state, id), 0) / targets.length;
+  const pull = Math.max(1e-9, pitchPull(state, derived));
+  let worth = 0;
+  for (const effect of option.effects) {
+    switch (effect.what) {
+      case "stock":
+        // In seconds of what the factory makes, at what this theme is worth next to the ones the
+        // factory makes now.
+        worth += ((effect.amount / pull) * (option.appeal ?? 0)) / Math.max(0.1, usual);
+        break;
+      case "bugs":
+        worth += POLISH_WORTH * bugHarm(state);
+        break;
+      case "grudge":
+        worth -= GRUDGE_COST * effect.amount;
+        break;
+      case "cash":
+        worth += saved(short, "cash", TIE_IN_CASH_SECONDS);
+        break;
+      case "data":
+        // Data is what most research waits for, so it is never wasted. It is worth most when
+        // the next thing on the list waits for it right now.
+        worth +=
+          SURVEY_DATA_SECONDS *
+          (DATA_WORTH + (1 - DATA_WORTH) * Math.min(1, (short.data ?? 0) / SURVEY_DATA_SECONDS));
+        break;
+      case "flood":
+        break;
+    }
+  }
+  return worth;
+}
+
+function answerPitch(state: GameState, options: PlatformOptions, darkPatterns: boolean): Command[] {
+  const how = options.pitches ?? "state";
+  const { offer } = state.pitch;
+  if (offer === null || how === "never" || state.time - offer.at < (options.pitchDelay ?? 0)) {
+    return [];
+  }
+  const derived = derive(state);
+  const info = pitchInfo(state, derived);
+  const first = info.options[0];
+  if (first === undefined) {
+    return [];
+  }
+  let pick = first;
+  if (how === "state") {
+    const worth = (option: PitchOptionInfo) => pitchWorth(state, option, derived, darkPatterns);
+    pick = info.options.reduce((best, option) => (worth(option) > worth(best) ? option : best));
+    const spare = state.resources.ideas >= 4 * info.redrawCost;
+    if (worth(pick) < REDRAW_BELOW && info.canRedraw && spare) {
+      return [{ type: "redrawPitch" }];
+    }
+  } else if (how === "simple") {
+    // What somebody does who reads the cards and no more: fix the bugs when they hurt, go with a
+    // theme that is in fashion, and ask the players if there is neither.
+    const polish = info.options.find(({ kind }) => kind === "polish");
+    const hot = info.options
+      .filter(({ appeal }) => (appeal ?? 0) >= SIMPLE_APPEAL)
+      .toSorted((a, b) => (b.appeal ?? 0) - (a.appeal ?? 0))[0];
+    const survey = info.options.find(({ kind }) => kind === "survey");
+    pick =
+      polish !== undefined && info.bugHarm > SIMPLE_BUG_HARM ? polish : (hot ?? survey ?? first);
+  } else if (how !== "first") {
+    pick = info.options.find(({ kind }) => kind === how) ?? first;
+  }
+  return [{ type: "answerPitch", index: pick.index }];
+}
+
 export function createPlatformPlayer(
   options: PlatformOptions,
   darkPatterns: boolean,
@@ -196,6 +334,7 @@ export function createPlatformPlayer(
     if (options.answerEvents) {
       commands.push(...answer(state));
     }
+    commands.push(...answerPitch(state, options, darkPatterns));
     if (reached(state, "themesRevealed") && state.time >= nextTrends) {
       nextTrends = state.time + options.trendsEvery;
       if (options.trends === "chase") {
@@ -205,10 +344,12 @@ export function createPlatformPlayer(
       }
     }
     commands.push({ type: "setHiringFocus", focus: hiringFocus(state, options.hiring) });
-    // Ten at once where the player can and has the cash, like anyone with the button would.
-    const counts = hasFlag(state, "bulkBuy") ? [BULK_BUY_COUNT, 1] : [1];
-    const buy = (id: string) =>
-      commands.push(...counts.map((count) => ({ type: "buyRepeatable", id, count }) as const));
+    // All they can pay for with one press, like anyone with the button would. These are things
+    // this player buys as many of as there is cash for anyway, so it saves presses and no time.
+    const buy = (id: string) => {
+      const most = hasFlag(state, "bulkBuy") ? maxAffordable(state, id).count : 0;
+      commands.push({ type: "buyRepeatable", id, count: most >= 2 ? most : 1 });
+    };
     if (!automationOn(state, "purchasing")) {
       buy("gpu");
     }

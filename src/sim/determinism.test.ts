@@ -60,6 +60,8 @@ const PLATFORM_SCRIPT: typeof SCRIPT = [
   { every: 4000, command: { type: "layOff", id: "designer" } },
   { every: 1500, command: { type: "setHiringFocus", focus: "designers" } },
   { every: 3700, command: { type: "setHiringFocus", focus: "programmers" } },
+  { every: 600, command: { type: "setPitchAuto", on: false } },
+  { every: 3100, command: { type: "setPitchAuto", on: true } },
 ];
 
 // And for phase 3. The research is tried often, since most of it has to wait for something.
@@ -124,6 +126,16 @@ function rulesOf(state: GameState) {
     notifications: state.notifications.map((each) => ({ ...each, text: "" })),
     portfolio: { ...state.portfolio, recent: state.portfolio.recent.map(({ id }) => id) },
     loot: { ...state.loot, lastDrop: null },
+    pitch: {
+      ...state.pitch,
+      offer:
+        state.pitch.offer === null
+          ? null
+          : {
+              ...state.pitch.offer,
+              options: state.pitch.offer.options.map(({ kind, theme }) => ({ kind, theme })),
+            },
+    },
   });
 }
 
@@ -174,6 +186,14 @@ function playPhase2(seed: number, words?: number) {
     const choice = def?.choices.at(-1);
     if (choice !== undefined) {
       commands.push({ type: "answerEvent", choice: choice.id });
+    }
+    const { offer } = now.pitch;
+    if (offer !== null) {
+      // Other ideas for every second pitch, and then the last idea on the table.
+      const redraw = !offer.redrawn && now.stats.pitchesTaken % 2 === 1;
+      commands.push(
+        redraw ? { type: "redrawPitch" } : { type: "answerPitch", index: offer.options.length - 1 },
+      );
     }
     const [notification] = now.notifications;
     if (notification !== undefined && i % 300 === 0) {
@@ -266,6 +286,8 @@ it("does the same in phase 2", { timeout: BOT_TIMEOUT }, () => {
     "cloneHit",
     "buyRival",
     "answerEvent",
+    "answerPitch",
+    "redrawPitch",
     "openNotification",
     "dismissNotification",
   ]);

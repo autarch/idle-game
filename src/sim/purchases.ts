@@ -1,4 +1,4 @@
-import { ONE_OFFS } from "./content";
+import { ONE_OFFS, REPEATABLES_BY_ID } from "./content";
 import type { OneOffDef, RepeatableDef } from "./content/types";
 import { type Cost, canAfford } from "./resources";
 import { type AnyResourceId, type GameState, hasFlag, ownedCount } from "./state";
@@ -31,6 +31,40 @@ export function canBuyRepeatable(state: GameState, def: RepeatableDef, count = 1
     (def.canBuy?.(state) ?? true) &&
     canAfford(state, repeatableCost(state, def, count))
   );
+}
+
+// The most that one press of Buy max buys. Nobody needs more of anything, and it keeps the search
+// short.
+export const BUY_MAX_MOST = 1000;
+
+export interface MaxAffordable {
+  // The largest count that the player can buy right now. 0 when not even one.
+  count: number;
+  // What that many cost in total. Empty when the count is 0.
+  cost: Cost;
+}
+
+// How many of something the Buy max button would buy, and for how much. It asks canBuyRepeatable,
+// which is what the buyRepeatable command asks, so the command with this count is always allowed.
+// It works for everything that can be bought many of: scripts, staff, and the machines of phase 2.
+// The UI calls it for every row on every redraw, so it looks at some ten counts and no more.
+export function maxAffordable(state: GameState, id: string): MaxAffordable {
+  const def = REPEATABLES_BY_ID.get(id);
+  if (def === undefined || !canBuyRepeatable(state, def, 1)) {
+    return { count: 0, cost: {} };
+  }
+  // More of them never cost less, so the counts that can be paid for are 1 up to some number.
+  let count = 1;
+  let over = BUY_MAX_MOST + 1;
+  while (over - count > 1) {
+    const middle = Math.floor((count + over) / 2);
+    if (canBuyRepeatable(state, def, middle)) {
+      count = middle;
+    } else {
+      over = middle;
+    }
+  }
+  return { count, cost: repeatableCost(state, def, count) };
 }
 
 // The research that the player is closest to: one they can pay for, or else the one they have the

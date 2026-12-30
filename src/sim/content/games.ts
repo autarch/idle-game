@@ -31,9 +31,11 @@ export const HIT_APPEAL = 1.9;
 export const STARS_PER_APPEAL = 1;
 export const STARS_PER_APPEAL_MAX = 0.6;
 
-// The first update of a game costs this share of its size, and each one after that costs more.
+// The first update of a game costs this share of its size, and each one after that costs twice
+// the last. So the first is a better deal than a new game, the second is close, and after that a
+// new game wins, unless the game is a hit.
 export const UPDATE_COST_SHARE = 0.4;
-export const UPDATE_COST_GROWTH = 1.5;
+export const UPDATE_COST_GROWTH = 2;
 export const UPDATE_FRESHNESS = 0.5;
 // There is nothing to update while the game still feels new.
 export const UPDATE_BELOW_FRESHNESS = 0.8;
@@ -52,11 +54,44 @@ export const RETIRED_GAMES_KEPT = 20;
 export const AUTO_UPDATE_AFTER_GAMES = 4;
 // The share of new code that goes to updates, in percent. The player can move it between the two
 // limits.
-export const AUTO_UPDATE_SHARE_START = 25;
+export const AUTO_UPDATE_SHARE_START = 30;
 export const AUTO_UPDATE_SHARE_MIN = 5;
 export const AUTO_UPDATE_SHARE_MAX = 80;
 // A game is updated once it is less fresh than this. An update adds UPDATE_FRESHNESS, and any of
 // that above 1 is lost, so this is as early as it gets with nothing wasted.
 export const AUTO_UPDATE_BELOW_FRESHNESS = 0.5;
-// A game is left to fade once its next update costs more than this share of a new game.
-export const AUTO_UPDATE_MAX_COST_SHARE = 0.5;
+// A game is left to fade once its next update costs more than this many new games. Below that the
+// studio does not ask if an update is a good deal. It spends what the player gives it, the best
+// deal first. So the share is a real budget: with too little, good games go stale and lose their
+// regulars, and with too much, the studio pays for updates that a new game would beat.
+export const AUTO_UPDATE_MAX_COST_SHARE = 1.5;
+// The studio ships the best deal first. Deals within this share of the best one count as just as
+// good, and among those the stalest game goes first, since it is the one that is losing players.
+export const AUTO_UPDATE_CLOSE_DEAL = 0.15;
+// An update that is at least this good next to a new game, for each line, is a good one. The
+// line under the slider tells the player to give updates more when this many good ones wait, and
+// less when the next one in line is not good.
+export const AUTO_UPDATE_GOOD_WORTH = 1;
+export const AUTO_UPDATE_RAISE_AT = 2;
+// What that line says. The UI shows it under the slider.
+export const AUTO_UPDATE_ADVICE = {
+  raise: "Good updates are waiting in line. A bigger share would ship them sooner.",
+  lower: "The next update is a worse deal than a new game. A smaller share would do.",
+  steady: "The share fits the games you have.",
+} as const;
+
+// From here on, the regulars. Each update that a game gets adds to its regulars, and a game that
+// is left to go stale loses them again. Updates by hand and by the studio count the same.
+//
+// What one update adds, out of 1. One is enough: a game that got its update has all the regulars
+// it can have, for as long as it stays fresh.
+export const KEPT_PER_UPDATE = 1;
+// A game is stale below this freshness, and its regulars start to leave.
+export const KEPT_FRESH_ABOVE = 0.4;
+// The share of its regulars that a stale game loses each second.
+export const KEPT_FALL_PER_SECOND = 1 / 150;
+// With all of its regulars, this share fewer of a game's players leave.
+export const KEPT_CHURN_CUT = 0.3;
+// Regulars write in. For each idea that the crowd sends, the regulars send this many more, times
+// the share of all players who are regulars.
+export const KEPT_IDEAS = 2;

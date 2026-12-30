@@ -6,7 +6,7 @@ export function researchCount(state: GameState): number {
   return RESEARCH.reduce((sum, def) => sum + ownedCount(state, def.id), 0);
 }
 
-// Game Engine shows up after this many others. A player who never buys the price tags, a dark
+// The Engine shows up after this many others. A player who never buys the price tags, a dark
 // pattern, or the pledge has the fewest to pick from, and a test checks that they still get here.
 export const ENGINE_AFTER_RESEARCH = 23;
 
@@ -141,7 +141,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     description:
       "A script posts on the forums for you. The replies add another 0.1 hype per second.",
     flavor: "It has more friends there than you do.",
-    cost: { ideas: 36 },
+    cost: { ideas: 42 },
     visibleWhen: after(7),
     effect: (derived) => {
       derived.hypePerSecond += 0.1;
@@ -153,7 +153,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Version control",
     description: "25% fewer new bugs. The log shows times.",
     flavor: "No more folders named final_final_2.",
-    cost: { ideas: 34 },
+    cost: { ideas: 40 },
     visibleWhen: after(7),
     effect: (derived) => {
       derived.bugMult *= 0.75;
@@ -166,7 +166,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Price psychology",
     description: "Players put up with 20% more greed.",
     flavor: "Everything costs $0.99 now.",
-    cost: { ideas: 50 },
+    cost: { ideas: 58 },
     visibleWhen: afterOwning(PRICE_TAGS_ID, 7),
     effect: (derived) => {
       derived.greedToleranceMult *= 1.2;
@@ -178,7 +178,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Juice",
     description: "40% more hype.",
     flavor: "Buttons bounce, numbers fly, and nobody asks what it means.",
-    cost: { ideas: 52 },
+    cost: { ideas: 60 },
     visibleWhen: after(9),
     effect: (derived) => {
       derived.hypeMult *= 1.4;
@@ -191,7 +191,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Tutorial",
     description: "10% more new players. Games get 0.1 fewer stars.",
     flavor: "It shows players how to press the button.",
-    cost: { ideas: 46 },
+    cost: { ideas: 52 },
     visibleWhen: after(9),
     effect: (derived) => {
       derived.starsPerGame -= 0.1;
@@ -206,8 +206,8 @@ export const RESEARCH: readonly OneOffDef[] = [
     description:
       "Updates your games for you, with a share of the code that comes in by itself. Your clicks are left out. Adds a switch and a slider for it.",
     flavor: "The patch notes say 'various fixes'. So did the last ones.",
-    cost: { ideas: 60 },
-    visibleWhen: (state) => reached(state, "autoUpdatesRevealed") && after(9)(state),
+    cost: { ideas: 30 },
+    visibleWhen: (state) => reached(state, "autoUpdatesRevealed") && after(7)(state),
     onBuy: (state) => {
       state.autoUpdate.on = true;
     },
@@ -218,7 +218,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Copy and paste",
     description: "Each click also writes 3% of what the whole studio writes in a second.",
     flavor: "Everything you need has been written before, by someone called user1138.",
-    cost: { ideas: 70 },
+    cost: { ideas: 80 },
     visibleWhen: after(11),
     effect: (derived) => {
       derived.codeSharePerClick += 0.03;
@@ -230,7 +230,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Daily login bonus",
     description: "12% more cash. 6 less goodwill.",
     flavor: "Everyone gets a reason to come back, or else.",
-    cost: { ideas: 74 },
+    cost: { ideas: 85 },
     visibleWhen: after(11),
     ...pledgeRule,
     effect: (derived) => {
@@ -248,7 +248,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Offline progress",
     description: "Players stay 18% longer.",
     flavor: "Mostly by not being there.",
-    cost: { ideas: 100 },
+    cost: { ideas: 115 },
     visibleWhen: after(12),
     effect: (derived) => {
       derived.churnMult *= 0.85;
@@ -279,7 +279,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Interstitial ads",
     description: "30% more cash. 10 less goodwill, and games get 0.15 fewer stars.",
     flavor: "The ads are for your other games.",
-    cost: { ideas: 122 },
+    cost: { ideas: 140 },
     visibleWhen: after(13),
     ...pledgeRule,
     effect: (derived) => {
@@ -295,7 +295,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Achievements",
     description: "Players stay 9% longer.",
     flavor: "They would like a small picture of a cup.",
-    cost: { ideas: 130 },
+    cost: { ideas: 150 },
     visibleWhen: after(13),
     effect: (derived) => {
       derived.churnMult *= 0.92;
@@ -308,7 +308,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Reskinning",
     description: "New games cost 20% less code.",
     flavor: "The cats are now dogs. That is the whole change.",
-    cost: { ideas: 190 },
+    cost: { ideas: 200 },
     visibleWhen: after(14),
     effect: (derived) => {
       derived.gameCostMult *= 0.8;
@@ -320,7 +320,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Loot boxes",
     description: "60% more cash. 16 less goodwill, and games get 0.25 fewer stars.",
     flavor: "It is not gambling. There is a spoon every time.",
-    cost: { ideas: 160 },
+    cost: { ideas: 190 },
     visibleWhen: after(15),
     ...pledgeRule,
     effect: (derived) => {
@@ -333,17 +333,17 @@ export const RESEARCH: readonly OneOffDef[] = [
   },
   {
     id: "bulkBuy",
-    name: "Buy x10",
+    name: "Buy max",
     description:
-      "Players stay 6% longer. Lets you buy ten at once, of anything you can buy many of.",
-    flavor: "Buying one of a thing was wearing them out.",
-    cost: { ideas: 130 },
+      "Players stay 6% longer. Lets you buy as many as you can pay for with one press, of anything you can buy many of.",
+    flavor: "Players asked how many they could have. All of them, you said.",
+    cost: { ideas: 150 },
     visibleWhen: after(15),
     effect: (derived) => {
       derived.churnMult *= 0.94;
     },
     flags: ["bulkBuy"],
-    log: "You invent buying ten of something. Shops call to ask how you did it.",
+    log: "You invent a button that buys all you can pay for. Shops call to ask how you did it.",
   },
   {
     id: "graphs",
@@ -351,7 +351,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     description:
       "Draws a small chart of the last few minutes behind each number at the top of your screen. Later also on themes, attention, rivals, and the statistics page.",
     flavor: "It does nothing for your games. Players do not read graphs.",
-    cost: { ideas: 155 },
+    cost: { ideas: 185 },
     visibleWhen: after(18),
     flags: ["graphs"],
     log: "You add graphs. Players do not read them. You do. You read them all night.",
@@ -361,7 +361,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Patch notes",
     description: "Updates cost 40% less code.",
     flavor: "Most of the update is now the notes.",
-    cost: { ideas: 215 },
+    cost: { ideas: 225 },
     visibleWhen: after(15),
     effect: (derived) => {
       derived.updateCostMult *= 0.6;
@@ -373,7 +373,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "An office with a window",
     description: "You and your staff write code 30% faster. Staff quit half as often in crunch.",
     flavor: "The window is a poster.",
-    cost: { ideas: 267 },
+    cost: { ideas: 310 },
     visibleWhen: after(17),
     effect: (derived) => {
       derived.codeMult *= 1.3;
@@ -386,7 +386,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "A design document",
     description: "Designers have 40% more ideas.",
     flavor: "Now they can remember the old ones.",
-    cost: { ideas: 260 },
+    cost: { ideas: 270 },
     visibleWhen: after(18),
     effect: (derived) => {
       derived.ideasMult *= 1.4;
@@ -398,7 +398,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Unit tests",
     description: "35% fewer new bugs.",
     flavor: "Someone finally checks that 1 + 1 is not a frog.",
-    cost: { ideas: 293 },
+    cost: { ideas: 335 },
     visibleWhen: after(18),
     effect: (derived) => {
       derived.bugMult *= 0.65;
@@ -410,7 +410,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Whale watching",
     description: "Players put up with 25% more greed. Games make 10% more cash.",
     flavor: "One of them is a dentist with four yachts.",
-    cost: { ideas: 317 },
+    cost: { ideas: 355 },
     visibleWhen: afterOwning("pricePsychology", 19),
     effect: (derived) => {
       derived.greedToleranceMult *= 1.25;
@@ -423,7 +423,7 @@ export const RESEARCH: readonly OneOffDef[] = [
     name: "Prestige",
     description: "Players stay 18% longer.",
     flavor: "They lose everything and say thank you.",
-    cost: { ideas: 317 },
+    cost: { ideas: 355 },
     visibleWhen: after(19),
     effect: (derived) => {
       derived.churnMult *= 0.85;
@@ -432,7 +432,7 @@ export const RESEARCH: readonly OneOffDef[] = [
   },
   {
     id: "gameEngine",
-    name: "Game Engine",
+    name: "The Engine",
     description: "Starts phase 2. The machine makes games by itself.",
     flavor: "All your games share one part: a button.",
     cost: { ideas: 280, code: 54_000 },

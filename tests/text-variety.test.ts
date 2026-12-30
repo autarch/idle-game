@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { AD_CLICK_LINES } from "../src/sim/content/darkPatterns";
 import { GAME_NAME_MAX } from "../src/sim/content/gameNames";
 import { REVIEW_MAX_LENGTH } from "../src/sim/content/reviewParts";
 import { REVIEWS_KEPT } from "../src/sim/content/reviews";
@@ -115,7 +116,13 @@ describe.each([1])("what an active player reads in 100 minutes, seed %i", (seed)
     // It was 12.5% of the lines before events, crates, and ad clicks got more to say, and it is 1%
     // now. What still comes again is about crunch, which this player turns on some 40 times. With
     // another seed that is 60 times and 6% of the lines, so the limit leaves room for that.
-    expect(repeats(log, 10).share).toBeLessThan(0.08);
+    // Since the log tells only some of the clicks on an ad, nothing comes again with this seed.
+    expect(repeats(log, 10).share).toBeLessThan(0.03);
+    // The clicks on an ad were the worst of it: up to 127 clicks and 60 ways to say so.
+    const clicks = log.filter((line) => AD_CLICK_LINES.includes(line));
+    expect(clicks.length).toBeGreaterThan(8);
+    expect(clicks.length).toBeLessThan(AD_CLICK_LINES.length);
+    expect(new Set(clicks).size).toBe(clicks.length);
     expect(repeats(texts("log", 40 * 60), 10).share).toBeLessThan(0.02);
     expect(log.flatMap(problemsIn)).toEqual([]);
     expect(log.filter((line) => line.length > LOG_LINE_MAX)).toEqual([]);

@@ -1,4 +1,6 @@
+import { PITCH_KIND_IDS } from "../src/sim/content/ids";
 import type { MilestoneId } from "../src/sim/content/milestones";
+import { PITCHES } from "../src/sim/content/pitches";
 import type { GameState, JobId, SplitId } from "../src/sim/state";
 import { MAX_STEP } from "../src/sim/tick";
 import { BALANCED } from "./platformPlayer";
@@ -55,6 +57,31 @@ const only = (job: JobId): Record<JobId, number> => ({
   [job]: 100,
 });
 
+// The players that show if the share for automatic updates is a real choice. "no updates" never
+// presses the button either. "by hand" has the switch off and presses it for every good update.
+export const SHARE_CHANGES: readonly [string, Partial<PlayerOptions>][] = [
+  ["no updates at all", { autoUpdates: "off", handUpdates: false }],
+  ["updates by hand", { autoUpdates: "off" }],
+  ["share 5", { autoUpdates: 5 }],
+  ["share 15", { autoUpdates: 15 }],
+  ["share 30", { autoUpdates: 30 }],
+  ["share 50", { autoUpdates: 50 }],
+  ["share 80", { autoUpdates: 80 }],
+  ["moves the share", { autoUpdates: "state" }],
+];
+
+// The players that show if pitches are a real choice.
+export const PITCH_CHANGES: readonly [string, Partial<PlayerOptions>][] = [
+  ["never answers", { pitches: "never" }],
+  ["always the first", { pitches: "first" }],
+  ...PITCH_KIND_IDS.map((kind): [string, Partial<PlayerOptions>] => [
+    `always ${PITCHES[kind].name.toLowerCase()}`,
+    { pitches: kind },
+  ]),
+  ["rules of thumb", { pitches: "simple" }],
+  ["by the studio", { pitches: "state" }],
+];
+
 const PLATFORM_CHANGES: readonly [string, Partial<PlayerOptions>][] = [
   ["as is", {}],
   ["ignores trends", { trends: "ignore" }],
@@ -82,14 +109,14 @@ export function platformExperiments(): string {
   const lines = PLATFORM_CHANGES.map(([name, changes]) => {
     const dark = minutesToPhase3(() => activePlayer(changes));
     const clean = minutesToPhase3(() => activePlayer({ ...changes, darkPatterns: false }));
-    return `${name.padEnd(24)}${dark.toFixed(1).padStart(8)}${clean.toFixed(1).padStart(8)}`;
+    return `${name.padEnd(30)}${dark.toFixed(1).padStart(8)}${clean.toFixed(1).padStart(8)}`;
   });
   const forgiven = minutesToPhase3(() => activePlayer({}), [1, 2, 3], forgive);
   return [
     "Average minutes to phase 3 over 3 seeds. The limit is 360.\n",
-    `${"".padEnd(24)}${"active".padStart(8)}${"clean".padStart(8)}`,
+    `${"".padEnd(30)}${"active".padStart(8)}${"clean".padStart(8)}`,
     ...lines,
-    `${"always forgiven".padEnd(24)}${forgiven.toFixed(1).padStart(8)}`,
+    `${"always forgiven".padEnd(30)}${forgiven.toFixed(1).padStart(8)}`,
   ].join("\n");
 }
 
@@ -117,11 +144,65 @@ export function experiments(): string {
       `clean, crunch ${crunch}`,
       () => activePlayer({ crunch, darkPatterns: false }),
     ]),
+    ...SHARE_CHANGES.map(([name, changes]): [string, () => Policy] => [
+      `active, ${name}`,
+      () => activePlayer(changes),
+    ]),
+    ...SHARE_CHANGES.map(([name, changes]): [string, () => Policy] => [
+      `clean, ${name}`,
+      () => activePlayer({ ...changes, darkPatterns: false }),
+    ]),
   ];
   const lines = rows.map(
-    ([name, create]) => `${name.padEnd(24)}${minutesToPhase2(create).toFixed(1)}`,
+    ([name, create]) => `${name.padEnd(30)}${minutesToPhase2(create).toFixed(1)}`,
   );
   return [`Average minutes to phase 2 over ${SEEDS.length} seeds\n`, ...lines].join("\n");
+}
+
+// A game at the first moment of phase 2, as an active player gets there. Hand it to
+// minutesInPhase2 as often as needed, so that the garage is only played once for each seed.
+export function phase2Start(seed: number, darkPatterns = true): GameState {
+  return run({
+    seed,
+    policy: activePlayer({ darkPatterns }),
+    maxSeconds: MAX_SECONDS,
+    until: "phase2",
+  });
+}
+
+// The minutes that an active player with these changes needs for phase 2, from each of these
+// starts, on average.
+export function minutesInPhase2(
+  starts: readonly GameState[],
+  changes: Partial<PlayerOptions>,
+  darkPatterns = true,
+): number {
+  const total = starts.reduce((sum, start) => {
+    const end = playOn(start, activePlayer({ ...changes, darkPatterns }), 360, "phase3");
+    return sum + (end.phase >= 3 ? end.time - start.time : Infinity);
+  }, 0);
+  return total / starts.length / 60;
+}
+
+// Shows if the pitches are a real choice. It has a table of its own, since the one for phase 2
+// already takes many minutes. The garage is played once for each seed and studio, and every row
+// goes on from there, so the numbers are minutes in phase 2.
+export function pitchExperiments(seeds: readonly number[] = [1, 2, 3]): string {
+  const studios = [true, false].map((darkPatterns) => ({
+    darkPatterns,
+    starts: seeds.map((seed) => phase2Start(seed, darkPatterns)),
+  }));
+  const lines = PITCH_CHANGES.map(([name, changes]) => {
+    const cells = studios.map(({ darkPatterns, starts }) =>
+      showMinutes(minutesInPhase2(starts, changes, darkPatterns)),
+    );
+    return `${name.padEnd(30)}${cells.join("")}`;
+  });
+  return [
+    `Average minutes in phase 2 over ${seeds.length} seeds, from the same start. The limit is 360.\n`,
+    `${"".padEnd(30)}${"active".padStart(8)}${"clean".padStart(8)}`,
+    ...lines,
+  ].join("\n");
 }
 
 // A game at the first moment of phase 3, as this kind of player gets there. It takes a few seconds

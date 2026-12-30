@@ -82,7 +82,7 @@ describe("App", () => {
       lastDrop: { id: 900, name: "A spoon", rarity: "common", text: "It is a spoon." },
     };
     const html = draw(state);
-    for (const text of ["Achievements", "Daily bonus", "Open a crate", "A spoon", "x10"]) {
+    for (const text of ["Achievements", "Daily bonus", "Open a crate", "A spoon", "Max"]) {
       expect(html).toContain(text);
     }
     expect(html).toContain("No dark patterns");

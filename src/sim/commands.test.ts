@@ -3,6 +3,8 @@ import { phase2State, recursionState, revealedState, runFor, shipOne } from "../
 import { applyCommand, COMMAND_TYPES, type Command, canApply } from "./commands";
 import { ONE_OFFS, ONE_OFFS_BY_ID, REPEATABLES, REPEATABLES_BY_ID } from "./content";
 import {
+  AD_CLICK_LOG_EVERY,
+  AD_CLICK_LOG_FIRST,
   CRATE_GEM_PRICE,
   CRATES_MAX,
   DAY_SECONDS,
@@ -26,6 +28,7 @@ import { RIVAL_STYLES } from "./content/rivals";
 import { FIX_SHARE, FORUM_COOLDOWN_SECONDS, HYPE_PER_POST } from "./content/work";
 import { dailyBonusInfo } from "./darkPatterns";
 import { derive } from "./derived";
+import { drawPitch } from "./pitches";
 import { AUTOMATION_RESEARCH } from "./platform";
 import { bugsPerFix, nextGameCode, updateCode } from "./rates";
 import { createInitialState, type GameState, hasFlag, reached, staffCount } from "./state";
@@ -84,6 +87,9 @@ describe("commands", () => {
     { type: "cloneHit", id: 1 },
     { type: "buyRival", id: 1 },
     { type: "answerEvent", choice: "wait" },
+    { type: "answerPitch", index: 0 },
+    { type: "redrawPitch" },
+    { type: "setPitchAuto", on: false },
     { type: "layOff", id: "designer" },
     { type: "openNotification", id: 1 },
     { type: "dismissNotification", id: 1 },
@@ -133,6 +139,14 @@ const withRival = () =>
         hit: { name: "A", until: Infinity },
       },
     ];
+  });
+
+// The factory runs and three ideas are on the table.
+const withPitch = () =>
+  changed(phase2State(), (state) => {
+    state.owned.buildServer = 1;
+    state.resources.ideas = 1e9;
+    state.pitch.offer = drawPitch(state);
   });
 
 const WORKING: Record<Command["type"], Working> = {
@@ -188,6 +202,12 @@ const WORKING: Record<Command["type"], Working> = {
         state.event = { id: 1, event: EVENTS[0]?.id ?? "", openedAt: 0, answerBy: Infinity };
       }),
     { type: "answerEvent", choice: EVENTS[0]?.choices[0].id ?? "" },
+  ],
+  answerPitch: [withPitch, { type: "answerPitch", index: 1 }],
+  redrawPitch: null,
+  setPitchAuto: [
+    () => changed(phase2State(), ({ owned }) => Object.assign(owned, { generatorDesign: 1 })),
+    { type: "setPitchAuto", on: false },
   ],
   layOff: [
     () =>
@@ -438,6 +458,31 @@ describe("dark pattern commands", () => {
     expect(state.stats).toMatchObject({ adsClicked: 1, adsDismissed: 1 });
   });
 
+  it("the log tells the first clicks on an ad, and then only some of them", () => {
+    const state = shipOne(revealedState());
+    const ad = { id: 99, gameId: 1, gameName: "A", text: "B", shownAt: 0, closableAt: 3 };
+    const told: number[] = [];
+    for (let click = 1; click <= 20; click++) {
+      state.ad = { ...ad };
+      const before = state.log.at(-1)?.id;
+      const { hype } = state.resources;
+      expect(applyCommand(state, { type: "clickAd" })).toBe(true);
+      // Every click counts, told or not.
+      expect(state.resources.hype).toBeGreaterThan(hype);
+      expect(state.stats.adsClicked).toBe(click);
+      if (state.log.at(-1)?.id !== before) {
+        told.push(click);
+      }
+    }
+    const first = Array.from({ length: AD_CLICK_LOG_FIRST }, (_, index) => index + 1);
+    const later = Array.from({ length: 20 }, (_, index) => index + 1).filter(
+      (click) => click > AD_CLICK_LOG_FIRST && click % AD_CLICK_LOG_EVERY === 0,
+    );
+    expect(told).toEqual([...first, ...later]);
+    expect(later.length).toBeGreaterThan(2);
+    expect(told.length).toBeLessThan(12);
+  });
+
   it("opens crates that are mostly junk, and buys more with gems", () => {
     const state = revealedState();
     state.flags.lootBoxes = true;
@@ -527,7 +572,7 @@ describe("purchases", () => {
     expect(applyCommand(state, { type: "setGreed", value: 50 })).toBe(true);
   });
 
-  it("ends phase 1 with the Game Engine", () => {
+  it("ends phase 1 with the Engine", () => {
     const state = richState();
     state.crunch = true;
     expect(applyCommand(state, { type: "buyOneOff", id: "gameEngine" })).toBe(true);

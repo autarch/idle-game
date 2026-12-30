@@ -314,7 +314,7 @@ export const MILESTONES = [
   },
   {
     id: "bulkBuyOn",
-    name: "Buy x10",
+    name: "Buy max",
     reveal: true,
     when: (state) => hasFlag(state, "bulkBuy"),
   },
@@ -340,7 +340,7 @@ export const MILESTONES = [
   },
   {
     id: "engineRevealed",
-    name: "Game Engine on the list",
+    name: "The Engine on the list",
     reveal: true,
     when: (state) => researchCount(state) >= ENGINE_AFTER_RESEARCH,
     log: "All your games are the same game. What if you only had to write it once?",
@@ -348,7 +348,7 @@ export const MILESTONES = [
   },
   {
     id: "phase2",
-    name: "Game Engine, and phase 2",
+    name: "The Engine, and phase 2",
     reveal: true,
     when: (state) => state.phase >= 2,
     log: "The garage is quiet. The machine is not. You will need a bigger garage.",
@@ -406,6 +406,15 @@ export const MILESTONES = [
       factoryRuns(state) &&
       secondsSince(state, "forecastRevealed") >= DESIGN_AFTER_SECONDS,
     log: "The games ship by themselves now. Someone still has to decide what they are.",
+  },
+  {
+    id: "pitchesRevealed",
+    name: "Pitches",
+    reveal: true,
+    when: (state) =>
+      state.pitch.offer !== null || state.stats.pitchesTaken + state.stats.pitchesAuto > 0,
+    log: "The designers ask for ten minutes of your time. They have slides. They have three ideas.",
+    again: "The designers have slides again. Three ideas. You know how this meeting goes.",
   },
   {
     id: "newsTickerOn",
@@ -876,10 +885,10 @@ export const MILESTONES = [
   },
   {
     id: "layerPlatform",
-    name: "The studio at depth 2 builds an engine",
+    name: "The studio at depth 2 builds the engine",
     reveal: true,
     when: (state) => firstLayerAt(state, LAYER_PHASE2_AT),
-    log: "The studio at depth 2 has built a game engine. It does not make games now. It runs a machine that makes them. It has an attention meter, with a lot of zeros on it.",
+    log: "The studio at depth 2 has built the engine. It does not make games now. It runs a machine that makes them. It has an attention meter, with a lot of zeros on it.",
   },
   {
     id: "layerGenerator",

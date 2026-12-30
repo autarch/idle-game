@@ -2,6 +2,7 @@ import type { GameState } from "../state";
 import { type CodeCommand, codeHandlers } from "./code";
 import { type DarkPatternCommand, darkPatternHandlers } from "./darkPatterns";
 import { type GameCommand, gameHandlers } from "./games";
+import { type PitchCommand, pitchHandlers } from "./pitches";
 import { type PlatformCommand, platformHandlers } from "./platform";
 import {
   type PlatformDarkPatternCommand,
@@ -21,6 +22,7 @@ export type Command =
   | StudioCommand
   | DarkPatternCommand
   | PlatformCommand
+  | PitchCommand
   | PlatformDarkPatternCommand
   | RecursionCommand;
 
@@ -31,6 +33,7 @@ const HANDLERS: CommandHandlers<Command> = {
   ...studioHandlers,
   ...darkPatternHandlers,
   ...platformHandlers,
+  ...pitchHandlers,
   ...platformDarkPatternHandlers,
   ...recursionHandlers,
 };

@@ -128,6 +128,37 @@ describe("save", () => {
     expect(applyCommand(loaded, { type: "postOnForum" })).toBe(true);
   });
 
+  it("drops keys that it does not know from the records with a fixed set of keys", () => {
+    // A save that was edited by hand. An extra theme that is null used to stop the load with
+    // "Cannot read properties of null".
+    const raw = JSON.parse(serialize(playedState(), 0));
+    raw.state.portfolio.themes.pirates = null;
+    raw.state.portfolio.themes.ninjas = {
+      stock: 5,
+      players: 5,
+      flood: 0,
+      target: true,
+      shipped: 1,
+    };
+    raw.state.portfolio.themes.cats = null;
+    raw.state.waves.pirates = null;
+    raw.state.allocation.marketing = "all of it";
+    raw.state.automation.everything = null;
+    raw.state.recursion.split.naps = null;
+    const loaded = deserialize(JSON.stringify(raw)).state;
+    const fresh = createInitialState(0);
+    expect(Object.keys(loaded.portfolio.themes)).toEqual(Object.keys(fresh.portfolio.themes));
+    expect(loaded.portfolio.themes.cats).toEqual(fresh.portfolio.themes.cats);
+    expect(Object.keys(loaded.waves)).toEqual(Object.keys(fresh.waves));
+    expect(loaded.allocation).toEqual(fresh.allocation);
+    expect(loaded.automation).toEqual(fresh.automation);
+    expect(loaded.recursion.split).toEqual(fresh.recursion.split);
+    for (let i = 0; i < 50; i++) {
+      tick(loaded, STEP);
+    }
+    expect(Number.isFinite(loaded.resources.cash)).toBe(true);
+  });
+
   it("turns on the flags of research that is already owned", () => {
     const state = createInitialState(1);
     state.owned.numberFormatting = 1;

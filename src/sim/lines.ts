@@ -9,6 +9,7 @@ import {
 import { type ChoiceDef, EVENTS, type EventDef } from "./content/events";
 import { LAYOFFS } from "./content/generator";
 import type { StaffId } from "./content/ids";
+import { PITCH_KIND_IDS, type PitchKindId } from "./content/ids";
 import {
   CRUNCH_OFF_LINES,
   CRUNCH_ON_LINES,
@@ -34,6 +35,7 @@ import {
   UPDATE_NOTES,
   UPDATE_SUBJECT_NOTES,
 } from "./content/lines";
+import { PITCH_AUTO_LINES, PITCH_REDRAW_LINES, PITCHES } from "./content/pitches";
 import { GEM_ITEMS, type GemItemDef, NOTIFICATION_LINES } from "./content/platformDarkPatterns";
 import {
   BATCH_LINES,
@@ -90,6 +92,10 @@ const LISTS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   eventAnswer: EVENTS.flatMap(({ choices }) => choices.map(({ log, logs }) => [log, ...logs])),
   gemItem: GEM_ITEMS.map(({ log, logs }) => [log, ...logs]),
   layoff: LAYOFFS.map(({ log, logs }) => [log, ...logs]),
+  // One memory for all kinds of pitch, like the events.
+  pitch: PITCH_KIND_IDS.map((id) => PITCHES[id].taken),
+  pitchAuto: [PITCH_AUTO_LINES],
+  pitchRedraw: [PITCH_REDRAW_LINES],
 };
 
 const memoryOf = (kind: string): number | undefined =>
@@ -227,6 +233,20 @@ export function batchLine(state: GameState, count: number): string {
 // The words on an ad. The ad has more room than the log.
 export function adLine(state: GameState, gameName: string): string {
   return say(state, "ad", AD_LINES, { game: gameName });
+}
+
+// What the log says when the player takes a pitch.
+export function pitchLine(state: GameState, kind: PitchKindId, title: string): string {
+  return say(state, "pitch", PITCHES[kind].taken, { title });
+}
+
+// The same, when the Generator took it for them.
+export function pitchAutoLine(state: GameState, title: string): string {
+  return say(state, "pitchAuto", PITCH_AUTO_LINES, { title });
+}
+
+export function pitchRedrawLine(state: GameState): string {
+  return say(state, "pitchRedraw", PITCH_REDRAW_LINES, {});
 }
 
 export function adClickLine(state: GameState): string {

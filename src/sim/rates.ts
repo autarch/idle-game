@@ -17,6 +17,8 @@ import {
   CHURN_PER_SECOND,
   FIRST_GAME_CODE,
   GAME_CODE_GROWTH,
+  KEPT_CHURN_CUT,
+  KEPT_IDEAS,
   PLAYERS_PER_SECOND,
   PLAYERS_PER_STAR,
   QUALITY_EXPONENT,
@@ -346,8 +348,11 @@ export function studioChurn(state: GameState, derived = derive(state)): number {
   );
 }
 
+// How many fewer of a game's players leave because of its regulars. 1 is a game with none.
+export const keptChurnMult = (game: Pick<Game, "kept">): number => 1 - KEPT_CHURN_CUT * game.kept;
+
 export function churnRate(game: Game, churn: number): number {
-  return churn * (1 + STALE_CHURN * (1 - game.freshness));
+  return churn * (1 + STALE_CHURN * (1 - game.freshness)) * keptChurnMult(game);
 }
 
 // What one player pays each second, as the things that multiply up to it. The breakdown on the
@@ -485,8 +490,6 @@ export interface BugParts {
   slider: number;
   // Gone each second with the machine made games that nobody plays any more.
   retired: number;
-  // Fixes for which there is no bug. With none left, the testers wait for the next one.
-  spare: number;
 }
 
 export function bugParts(state: GameState, derived = derive(state)): BugParts {
@@ -494,7 +497,7 @@ export function bugParts(state: GameState, derived = derive(state)): BugParts {
   const { code, bugs } = crunchEffects(state);
   const lines = codeRate(state, derived);
   const have = state.resources.bugs;
-  const parts = {
+  return {
     written: lines * BUGS_PER_LINE,
     research: derived.bugMult,
     crunch: state.crunch ? bugs / code : 1,
@@ -506,20 +509,27 @@ export function bugParts(state: GameState, derived = derive(state)): BugParts {
       state.phase === 2
         ? have * bugShareIn(state, state.portfolio.lines * fadeRate(state, derived))
         : 0,
-    spare: 0,
   };
-  return { ...parts, spare: have > 0 ? 0 : Math.max(0, -bugsNet(parts)) };
 }
 
 const bugsMade = ({ written, research, crunch, machine }: BugParts) =>
   written * research * crunch * machine;
 
-const bugsNet = (parts: BugParts) =>
-  bugsMade(parts) - parts.testers - parts.slider - parts.retired + parts.spare;
+const bugsNet = (parts: BugParts) => bugsMade(parts) - parts.testers - parts.slider - parts.retired;
 
-// How fast the number of bugs really goes up or down.
+// What is made less what is fixed, with no stop at an empty pile. This is the number on the
+// screen. With no bugs and more fixing than making it is below 0, and then it says how much room
+// the studio has before bugs start to pile up. The part that leaves with old games is a share of
+// the pile, so it is 0 there.
 export const bugRate = (state: GameState, derived = derive(state)): number =>
   bugsNet(bugParts(state, derived));
+
+// How fast the number of bugs really goes up or down. An empty pile does not go below 0, so the
+// testers wait for the next bug. Use this one for anything that asks where the pile will be.
+export function bugMoveRate(state: GameState, derived = derive(state)): number {
+  const rate = bugRate(state, derived);
+  return state.resources.bugs > 0 ? rate : Math.max(0, rate);
+}
 
 export function bugsMadeRate(state: GameState, derived = derive(state)): number {
   return bugsMade(bugParts(state, derived));
@@ -540,12 +550,25 @@ export function ideasPerShip(state: GameState): number {
   return IDEAS_PER_SHIP + IDEAS_PER_SHIP_GROWTH * state.stats.gamesShipped;
 }
 
-// Where ideas come from. The first two and the designers add up. The rest only multiply what the
-// designers have.
+// The share of all players who are regulars of the game they play, from 0 to 1. Machine made games
+// have no regulars, so in phase 2 this goes to 0 as the games from the garage fade.
+export function regularsShare(state: GameState): number {
+  let regulars = 0;
+  for (const game of state.games) {
+    regulars += game.players * game.kept;
+  }
+  const players = totalPlayers(state);
+  return players > 0 ? regulars / players : 0;
+}
+
+// Where ideas come from. The first three and the designers add up. The rest only multiply what
+// the designers have.
 export interface IdeaParts {
   you: number;
   // Players send feedback, and some of it is an idea.
   crowd: number;
+  // Regulars send more of it. This is what they add to what the crowd sends.
+  regulars: number;
   // What the designers have before anything else.
   designers: number;
   research: number;
@@ -554,9 +577,11 @@ export interface IdeaParts {
 }
 
 export function ideaParts(state: GameState, derived = derive(state)): IdeaParts {
+  const crowd = IDEAS_PER_ROOT_PLAYER * Math.sqrt(totalPlayers(state));
   return {
     you: IDEAS_PER_SECOND,
-    crowd: IDEAS_PER_ROOT_PLAYER * Math.sqrt(totalPlayers(state)),
+    crowd,
+    regulars: crowd * KEPT_IDEAS * regularsShare(state),
     designers: derived.staffIdeasPerSecond,
     research: derived.ideasMult,
     crunch: state.crunch ? crunchEffects(state).ideas : 1,
@@ -574,8 +599,8 @@ export function ideaRate(state: GameState, derived = derive(state)): number {
   if (!reached(state, "ideasRevealed")) {
     return 0;
   }
-  const { you, crowd } = ideaParts(state, derived);
-  return you + crowd + designerIdeaRate(state, derived);
+  const { you, crowd, regulars } = ideaParts(state, derived);
+  return you + crowd + regulars + designerIdeaRate(state, derived);
 }
 
 // Hype is made by scripts, the marketers, and scheduled posts, and a share of what there is fades.

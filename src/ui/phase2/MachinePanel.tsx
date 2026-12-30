@@ -1,7 +1,6 @@
 import { MACHINES } from "../../sim/content/generator";
 import type { MilestoneId } from "../../sim/content/milestones";
 import type { RepeatableDef } from "../../sim/content/types";
-import { BULK_BUY_COUNT } from "../../sim/content/work";
 import { reached } from "../../sim/milestones";
 import { automationOn, computeRate, dataRate } from "../../sim/platform";
 import { repeatableCost } from "../../sim/purchases";
@@ -11,6 +10,7 @@ import { costProgress, secondsUntil } from "../afford";
 import { formatAmount, formatClock, formatCost, formatRate } from "../format";
 import { CommandButton } from "../shared/CommandButton";
 import { Flavor } from "../shared/Flavor";
+import { MaxButton } from "../shared/MaxButton";
 import { NewTag } from "../shared/NewTag";
 import type { PanelProps } from "../types";
 
@@ -45,26 +45,22 @@ const REMARKS: readonly string[] = [
 ];
 const RUNS_PER_REMARK = 2;
 
-function BuyMachine({
-  state,
-  game,
-  def,
-  count,
-}: PanelProps & { def: RepeatableDef; count: number }) {
-  const cost = repeatableCost(state, def, count);
-  const verb = VERBS[def.id] ?? "Buy";
-  const many = count > 1;
+const verbFor = (def: RepeatableDef) => VERBS[def.id] ?? "Buy";
+
+function BuyMachine({ state, game, def }: PanelProps & { def: RepeatableDef }) {
+  const cost = repeatableCost(state, def, 1);
+  const verb = verbFor(def);
   return (
     <CommandButton
       state={state}
       game={game}
-      command={{ type: "buyRepeatable", id: def.id, count }}
+      command={{ type: "buyRepeatable", id: def.id, count: 1 }}
       class="buy"
-      hotkey={many ? undefined : MACHINE_KEYS[def.id]}
-      label={`${verb}${many ? ` ${count}` : ""}: ${def.name}, ${formatCost(state, cost)}`}
+      hotkey={MACHINE_KEYS[def.id]}
+      label={`${verb}: ${def.name}, ${formatCost(state, cost)}`}
       progress={costProgress(state, cost)}
     >
-      {many ? `x${count}` : verb}
+      {verb}
       <small>{formatCost(state, cost)}</small>
     </CommandButton>
   );
@@ -95,8 +91,8 @@ function MachineRow(props: PanelProps & { def: RepeatableDef }) {
         {since !== undefined && <NewTag state={state} since={since} />}
       </div>
       <div class={`hire-buttons ${Object.keys(def.baseCost).length > 1 ? "wide" : ""}`}>
-        {hasFlag(state, "bulkBuy") && <BuyMachine {...props} count={BULK_BUY_COUNT} />}
-        <BuyMachine {...props} count={1} />
+        {hasFlag(state, "bulkBuy") && <MaxButton verb={verbFor(def)} {...props} />}
+        <BuyMachine {...props} />
       </div>
       <p class="hire-note">
         <span>

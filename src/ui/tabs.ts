@@ -1,5 +1,6 @@
 import type { GameState } from "../sim/state";
 import { reachedAt } from "./milestoneTime";
+import { pitchWaits } from "./phase2/Pitches";
 import { NEW_SECONDS } from "./shared/NewTag";
 import type { PanelDef, TabId } from "./types";
 import { label } from "./words";
@@ -22,6 +23,8 @@ export interface Tab {
   id: TabId;
   name: string;
   isNew: boolean;
+  // What waits in there for the player, if anything does.
+  waits: string | undefined;
 }
 
 export function tabsFor(state: GameState, panels: readonly PanelDef[]): Tab[] {
@@ -31,6 +34,7 @@ export function tabsFor(state: GameState, panels: readonly PanelDef[]): Tab[] {
       ({ since }) => since !== undefined && state.time - reachedAt(state, since) < NEW_SECONDS,
     );
     const text = typeof name === "string" ? name : name(state);
-    return { id, name: label(state, text), isNew, filled: inside.length > 0 };
+    const waits = id === "portfolio" && pitchWaits(state) ? "a pitch waits" : undefined;
+    return { id, name: label(state, text), isNew, waits, filled: inside.length > 0 };
   }).filter(({ filled }) => filled);
 }

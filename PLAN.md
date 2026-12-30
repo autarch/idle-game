@@ -88,7 +88,14 @@ die.
   because shipped games keep earning.
 - **Crunch.** A toggle. Double code speed, triple bugs, and staff quit at
   random ("Bethany Finch left to farm goats.").
-- **Updates.** Spend code on a live game to reset some of its decay.
+- **Updates.** Spend code on a live game to reset some of its decay. An updated
+  game gets regulars, who stay longer and send ideas. They drift away when the
+  game goes stale. Each update of a game costs twice the last one.
+- **Automatic updates.** Research lets the studio set aside a share of new code
+  and ship updates by itself: the best deal first, and the staler game when
+  deals are close. The share is a real dial. Too little and good updates wait.
+  Too much and code goes to updates that are worse than a new game. The best
+  share rises as the studio grows.
 - **Research.** Ideas buy one-off projects. This is where the hook lives.
 
 Sample research, showing the double effect:
@@ -97,7 +104,7 @@ Sample research, showing the double effect:
 | --- | --- | --- |
 | Number formatting | Better ratings | 1000000 becomes 1.00M |
 | Progress bars | Better retention | Progress bars |
-| Buy x10 | Better retention | Bulk buy buttons |
+| Buy max | Better retention | A button that buys as many as you can pay for |
 | Offline progress | Much better retention | Earnings while the tab is closed |
 | Achievements | Better retention | An achievements panel |
 | Color | Better ratings | The page stops being black and white |
@@ -113,7 +120,7 @@ clean screen. A greedy run fills your own screen with popups, timers, and a
 premium currency. Both can win. They feel very different, which gives a reason
 to play twice.
 
-Phase 1 ends when you research the **Game Engine**.
+Phase 1 ends when you research **The Engine**.
 
 ## Phase 2: The Platform (40 minutes to 2.5 hours)
 
@@ -126,6 +133,14 @@ start running a machine that makes them.
   robots, swamps). Demand for each rises and falls in waves, and drops as you
   flood it. You choose which themes the factory targets. Market research shows a
   forecast. Playing this well is optional but speeds you up a lot.
+- **Pitches.** Every few minutes the designers put three ideas on the table and
+  you pick one: a sequel, a new genre, a polish pass, a licensed tie-in, or a
+  player survey. Each has a good side and a cost, and which one is best depends
+  on the studio right now: the trends, the bugs, and what you are saving for.
+  A pitch waits for as long as it takes, and the designers start the next one
+  after your answer. More design work makes pitches come faster. Ideas pay for
+  one redraw. Late in the phase the Generator answers for you after half a
+  minute, and gets half as much out of it.
 - **Data.** Analytics turns players into Data. Data buys A/B testing (which
   tunes the greed slider for you), cross-promotion (players who quit one game
   land in another), and recommendation.
@@ -195,7 +210,7 @@ Final choice:
 | 0:06 | Greed slider |
 | 0:10 | First research, the screen starts changing |
 | 0:20 | Staff, salaries, crunch, bugs all in play |
-| 0:40 | Game Engine, phase 2 |
+| 0:40 | The Engine, phase 2 |
 | 1:15 | Trends and rivals mastered, own store |
 | 1:45 | The Generator |
 | 2:30 | 100% attention, cash dies, phase 3 |

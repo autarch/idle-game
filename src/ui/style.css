@@ -992,6 +992,12 @@ body {
   margin: 0;
 }
 
+.regulars {
+  display: block;
+  color: var(--muted);
+  font-weight: normal;
+}
+
 .auto-next {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1131,6 +1137,15 @@ body {
   min-width: 5.125rem;
   padding: 0.25rem 0.375rem;
   text-align: center;
+}
+
+/* As wide as its longest text, so that the row stands still while the count goes up and down. */
+.hire-buttons .buy-max {
+  width: 5.75rem;
+}
+
+.hire-buttons.wide .command {
+  flex: 1 1 0;
 }
 
 .hire-buttons small {
@@ -1978,6 +1993,10 @@ body {
 
   .hire-buttons .command {
     min-width: 4.625rem;
+  }
+
+  .hire-buttons .buy-max {
+    width: 5.25rem;
   }
 }
 

@@ -33,8 +33,9 @@ A browser idle game about a studio that makes idle games. `PLAN.md` is the desig
 
 The default policy is `active`. A run goes on to the final choice of phase 3 and waits there, and
 `just autoplay --until phase2` stops early. `just autoplay --experiments --phase 2` prints the table
-of choices for phase 2, and `--phase 3` the one for phase 3. `just autoplay --help` lists the
-policies.
+of choices for phase 2, and `--phase 3` the one for phase 3. The table for phase 2 is slow. The
+ways to answer pitches have a table of their own, `--experiments --phase 2 --pitches`.
+`just autoplay --help` lists the policies.
 
 ## Architecture
 
@@ -69,6 +70,10 @@ policies.
   - A price or a reward that is "seconds of income" uses `referenceIncome`, which is the income at
     a fixed greed. Never use the income of this instant for one, or the greed slider can be
     flicked to make things cheap.
+  - The number for bugs is `bugRate`: what is made less what is fixed, with no stop at an empty
+    pile. So it is below 0 with no bugs and testers to spare, and it shows the player how much
+    room they have. `bugMoveRate` is where the pile really goes. Use that one for anything that
+    asks about the pile.
 - **Design** (`platform.ts`, `content/design.ts`): in phase 2, designers make design work and code
   uses it up. `designCoverage` is how much of the need is met, and `designEffects(coverage)` turns
   that into how well new games pull and how many stars they get, with less from each step.
@@ -76,8 +81,49 @@ policies.
   would add. `state.hiringFocus` tells HR which of the two to hire more of. Later the Generator
   makes the design work.
 - **Updates** (`updates.ts`): `shipUpdate` is the one way a game gets an update. Automatic updates
-  set aside a share of new code in `state.autoUpdate.pool` and spend it on the best deal. They
-  stop when the factory runs.
+  set aside a share of new code in `state.autoUpdate.pool` and spend it down `autoUpdateQueue`.
+  They stop when the factory runs, and the pool goes back on the pile.
+  - **Regulars**: an update gives a game regulars (`game.kept`, 0 to 1), by hand or not. They stay
+    while the game is fresh (`KEPT_FRESH_ABOVE`) and drift off when it is not. They leave less
+    often and send ideas (`ideaParts(...).regulars`), and ideas are what the garage waits for. So
+    the share for updates is a real choice: too little and games go stale between updates, too
+    much and the code buys updates that are worse than a new game. Each update of a game costs
+    twice the last (`UPDATE_COST_GROWTH`), which is what makes "too much" real.
+  - `updateWorth(state, game, derived)` is how good the next update of a game is next to a new
+    game, for each line. The queue goes by it: the best deal first, and among deals within
+    `AUTO_UPDATE_CLOSE_DEAL` of the best one that still waits, the stalest game first.
+  - `autoUpdateInfo(state, derived)` has every number for the panel, and `advice` (`raise`,
+    `lower`, `steady`), with its words in `AUTO_UPDATE_ADVICE`. The bot that moves the share reads
+    the same advice. If you change these numbers, run `tests/share-choices.test.ts`: a share in
+    the middle must beat both ends.
+- **Pitches** (`pitches.ts`, `systems/pitches.ts`, `commands/pitches.ts`, `content/pitches.ts`):
+  in phase 2 the designers work toward a pitch (`state.pitch.progress`), faster with more design
+  coverage. A pitch is three ideas of different kinds (`PITCH_KIND_IDS` in `content/ids.ts`). It
+  waits in `state.pitch.offer` for as long as it takes, and the designers start on the next one
+  only after the answer. What an idea does is worked out from its kind and its theme when it is
+  taken (`pitchEffects`), so the offer holds only the kind, the theme, and the words. Which kinds
+  and which theme come from the stream for rules, the words from the stream for words.
+  `pitchInfo(state)` has everything for the screen. Each kind must be the best pick in some
+  studios and a waste in others. If you change the numbers, run `tests/pitch-choices.test.ts`:
+  picking by the state of the studio must beat the first idea and every habit of one kind.
+  - The Generator: once it does the design work (`generatorDesign`), it answers a pitch after
+    `PITCH_AUTO_WAIT_SECONDS`, takes the first idea, and gets `PITCH_AUTO_STRENGTH` of what is
+    good about it. `state.pitch.auto` turns that off. Its clock is `state.pitch.waited`, and it
+    only runs while the Generator may answer, so the player always sees the whole countdown.
+    Anything that lets the Generator answer a pitch that is already on the table must set it
+    to 0.
+  - Hours: designers pitch and the Generator answers while the studio works, so with the player,
+    in a hidden tab, and in the `staff` part of time away. With `nobody` both stop, and the
+    Generator's clock goes back to 0.
+  - No flicking: what an idea gives and what a redraw costs must not move when the player flips
+    a switch for one instant. `pitchEffects` and `pitchRedrawCost` work on `calm(state)`, the
+    studio with no crunch, and cash goes by `referenceIncome`. The theme of a new genre comes
+    from `newGenreThemes`, the themes with the fewest games, and never from the theme targets. A
+    test in `pitches.test.ts` flicks every switch and expects the same offer. A new input needs
+    a look, and a new switch needs a line in that test.
+- **Buying many** (`purchases.ts`): `maxAffordable(state, id)` is how many of something the Buy
+  max button buys and for how much. It asks the same code as the `buyRepeatable` command. The
+  research and the flag are still called `bulkBuy`.
 - **Commands** (`commands/`): every player action. The UI and the bot change the state only through
   `applyCommand(state, command)`. `canApply` says if it is allowed.
 - **Content** (`content/`): tables, text, and every balance number. No balance numbers in systems.
@@ -117,8 +163,10 @@ policies.
   A new field needs no migration. If you rename a field or change its meaning, raise `SAVE_VERSION`
   and add to `MIGRATIONS`. Never rename an id that is in `owned`, `flags`, or `milestones`.
   `repair` then mends what a damaged save can have: `null` where a number or a record should be,
-  list items that are not records, values that are not in their list. A new field with a small set
-  of allowed values needs a line there. The phase is not mended, and the UI refuses such a save.
+  list items that are not records, values that are not in their list, keys that do not belong in a
+  record with a fixed set of keys (`onlyKeys`). A new field with a small set of allowed values
+  needs a line there, and so does a new record that some code loops over. The phase is not mended,
+  and the UI refuses such a save.
 - **Phase 3** (`recursion.ts`, `stack.ts`, `systems/recursion.ts`, `content/recursion.ts`,
   `content/stack.ts`): everything is in `state.recursion`. Compute is the only currency. The three
   shares in `recursion.split` decide how much of it makes games, runs processes, and goes to the
@@ -189,7 +237,7 @@ policies.
 Things you buy many of are `RepeatableDef`s, like `content/coders.ts` and `content/staff.ts`. A
 new table must be added to `ONE_OFFS` or `REPEATABLES` in `content/index.ts`.
 
-Research shows up after a count of other research: `after(n)` in both phases. The Game Engine and
+Research shows up after a count of other research: `after(n)` in both phases. The Engine and
 the Generator wait for the highest counts, so a new item that not every player buys, or a count
 that is one too high, can hide them for good. `tests/roads.test.ts` walks every road (dark
 patterns, the pledge, neither, with and without price tags) in several orders. Run it after any
@@ -210,6 +258,18 @@ Add the id to `RESOURCE_IDS`, or the field to `Game` and `createGame`, all in `s
 4. For looks, write CSS under the root classes `.flag-NAME` and `.phase-N`, and set the custom
    properties at the top of `style.css`.
 
+### Add a kind of pitch
+
+1. Add the id to `PITCH_KIND_IDS` in `content/ids.ts`, and its numbers, name, description, titles,
+   jokes, and log lines to `content/pitches.ts`. The description says in plain words when it is
+   worth taking.
+2. Add its effects to `pitchEffects` in `pitches.ts`, built from what is already there (stock,
+   flood, bugs, grudge, cash, data). A new thing to change needs a case in `applyEffect` and a
+   label in the UI. What it is worth must depend on the studio.
+3. Teach `pitchWorth` in `tools/platformPlayer.ts`, then run
+   `just autoplay --experiments --phase 2 --pitches` and `tests/pitch-choices.test.ts`. The row
+   for "always" this kind must not beat picking by the studio.
+
 ### Add a milestone
 
 Add to `MILESTONES` in `src/sim/content/milestones.ts`, in the order players should reach them. An
@@ -225,20 +285,27 @@ between those. To make something show up some time after something else, use
 they look, greed, crunch, and dark patterns. `tools/platformPlayer.ts` and
 `tools/recursionPlayer.ts` are what it does in phases 2 and 3. `POLICIES` names some of them. When you add something to
 buy or do, teach it to `createPlayer`. It returns commands for each tick, and commands that are not
-allowed are skipped. The options `hiring` (`programmers`, `balanced`, `designers`, or `tuned`) and
-`autoUpdates` (a share, or `"off"`) are the choices that came with design work and automatic
-updates.
+allowed are skipped. The options `hiring` (`programmers`, `balanced`, `designers`, or `tuned`),
+`autoUpdates` (a share, `"off"`, or `"state"` for a player who moves the share by the advice under
+the slider), `handUpdates`, and `pitches` (`"state"`, `"simple"`, `"first"`, `"never"`, or a kind)
+with `pitchDelay` are the choices that came with design work, automatic updates, and pitches.
+`pitchWorth` in `tools/platformPlayer.ts` is the rule of thumb of the player who picks by the state
+of the studio. Teach it every new kind of pitch.
 
 ### Change the balance
 
 Change numbers in `content/`, then run `just autoplay --experiments`, the same with `--phase 2` and
 `--phase 3`, and `just test`. The pacing goals from `PLAN.md` are in `tests/pacing.test.ts`,
 `tests/platform-pacing.test.ts`, `tests/platform-choices.ts`, `tests/recursion-pacing.test.ts`, and
-`tests/recursion-choices.ts`. One change moves everything after it, so look at more than one seed.
+`tests/recursion-choices.ts`. `tests/share-choices.test.ts` and `tests/pitch-choices.test.ts` check
+that the share for updates and the pitches are real choices. One change moves everything after it,
+so look at more than one seed. Two runs that differ in one small thing can end a few minutes
+apart, so a difference of 2% between two rows of a table is noise until more seeds agree.
 Every test that lets a bot play uses `BOT_TIMEOUT` from `tests/helpers.ts`.
 
 Phases 1 and 2 are tuned to the exact order of random draws. A change to the sim that adds or moves
 a draw in those phases shifts every bot run, even if no number changed. `phase3Start` and `playOn`
-in `tools/experiments.ts` play phases 1 and 2 once and go on from there as often as needed, and
+in `tools/experiments.ts` play phases 1 and 2 once and go on from there as often as needed,
+`phase2Start` and `minutesInPhase2` do the same for phase 2, and
 `phase3State`, `recursionState`, and `finalChoiceState` in `tests/helpers.ts` are made-up states
 for unit tests.

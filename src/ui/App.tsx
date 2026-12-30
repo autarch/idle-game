@@ -60,7 +60,7 @@ interface TabBarProps {
 function TabBar({ state, tabs, open, onOpen }: TabBarProps) {
   return (
     <nav class="tab-bar" aria-label="Tabs">
-      {tabs.map(({ id, name, isNew }, index) => (
+      {tabs.map(({ id, name, isNew, waits }, index) => (
         <button
           key={id}
           type="button"
@@ -71,6 +71,14 @@ function TabBar({ state, tabs, open, onOpen }: TabBarProps) {
         >
           {name}
           {isNew && id !== open && <span class="new-tag">{label(state, "new")}</span>}
+          {waits !== undefined && (
+            <>
+              <span class="tab-waits" aria-hidden="true">
+                !
+              </span>
+              <span class="visually-hidden">, {waits}</span>
+            </>
+          )}
           {hasFlag(state, "hotkeys") && state.ending === null && (
             <span class="key" aria-hidden="true">
               {index + 1}

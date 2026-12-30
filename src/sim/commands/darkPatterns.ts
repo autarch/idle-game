@@ -1,6 +1,8 @@
 import {
   AD_CLICK_HYPE,
   AD_CLICK_INCOME_SECONDS,
+  AD_CLICK_LOG_EVERY,
+  AD_CLICK_LOG_FIRST,
   CRATE_GEM_PRICE,
   CRATES_MAX,
   DAY_SECONDS,
@@ -76,7 +78,13 @@ export const darkPatternHandlers: CommandHandlers<DarkPatternCommand> = {
       state.resources.hype += AD_CLICK_HYPE;
       gainCash(state, referenceIncome(state) * AD_CLICK_INCOME_SECONDS);
       state.stats.adsClicked += 1;
-      addLog(state, adClickLine(state));
+      // A player who clicks every ad would read the log say so more than a hundred times, which is
+      // more often than there are ways to say it. So the first few are told, and then some of
+      // them. It goes by the count, so that it uses no random number.
+      const clicks = state.stats.adsClicked;
+      if (clicks <= AD_CLICK_LOG_FIRST || clicks % AD_CLICK_LOG_EVERY === 0) {
+        addLog(state, adClickLine(state));
+      }
     },
   },
   // Crates stop with the cash. Most of what is in them is worth nothing once nobody buys anything.

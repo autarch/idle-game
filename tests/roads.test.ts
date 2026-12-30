@@ -13,7 +13,7 @@ import { nextRandom } from "../src/sim/rng";
 import { createInitialState, type GameState, ownedCount, reached } from "../src/sim/state";
 import { MAX_STEP, tick } from "../src/sim/tick";
 
-// Research shows up after a count of other research, and the Game Engine and the Generator after
+// Research shows up after a count of other research, and the Engine and the Generator after
 // the highest counts of all. A count that is one too high hides them for good, and only for the
 // players who buy the least: no dark pattern, no pledge, no price tags. These tests walk every
 // such road, in several orders, and check that the road does not end early.
@@ -94,7 +94,7 @@ describe("phase 1", () => {
     return [...tags, ...dark, ...(road === "neither" ? [PLEDGE_ID] : [])];
   }
 
-  it.each(cases)("gets to the Game Engine: $road, price tags $priceTags, $order", (each) => {
+  it.each(cases)("gets to the Engine: $road, price tags $priceTags, $order", (each) => {
     const state = createInitialState(1);
     // Research is on the screen, and the studio is big enough for automatic updates.
     state.milestones.researchRevealed = 0;

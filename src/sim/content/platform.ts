@@ -5,7 +5,7 @@ import { pledgeRule } from "./research";
 import type { OneOffDef } from "./types";
 
 // The research of phase 2. Most of it is paid for with data. It is a table apart from RESEARCH,
-// since the one in the garage counts what is in it to decide when the Game Engine shows up.
+// since the one in the garage counts what is in it to decide when the Engine shows up.
 
 export function platformCount(state: GameState): number {
   return PLATFORM_RESEARCH.reduce((sum, def) => sum + ownedCount(state, def.id), 0);
@@ -131,7 +131,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "A/B testing",
     description: "Sets greed for you. Players put up with 10% more of it.",
     flavor: "Half the players pay a dollar. The other half show you why.",
-    cost: { data: 420, cash: 200_000 },
+    cost: { data: 672, cash: 200_000 },
     visibleWhen: (state) => ownedCount(state, PRICE_TAGS_ID) > 0 && after(8)(state),
     effect: (derived) => {
       derived.greedToleranceMult *= 1.1;
@@ -143,7 +143,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Dark mode",
     description: "20% fewer players leave. Adds dark mode.",
     flavor: "Night used to be for something else.",
-    cost: { data: 570, cash: 420_000 },
+    cost: { data: 912, cash: 420_000 },
     visibleWhen: after(9),
     effect: (derived) => {
       derived.churnMult *= 0.8;
@@ -156,7 +156,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "HR department",
     description: "Hires people for you. 30% more code.",
     flavor: "The extra code is out of worry.",
-    cost: { data: 830, cash: 800_000 },
+    cost: { data: 1330, cash: 800_000 },
     visibleWhen: after(9),
     effect: (derived) => {
       derived.codeMult *= 1.3;
@@ -168,7 +168,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Cross-promotion",
     description: "30% fewer players leave.",
     flavor: "Players who quit one of your games land in another. There is no floor.",
-    cost: { data: 1670, cash: 3_180_000 },
+    cost: { data: 2670, cash: 3_180_000 },
     visibleWhen: after(11),
     effect: (derived) => {
       derived.churnMult *= 0.7;
@@ -180,7 +180,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Settings menu",
     description: "Games get 0.25 more stars. Adds a settings menu.",
     flavor: "Players like to know that they could change something.",
-    cost: { data: 1190, cash: 1_640_000, ideas: 800 },
+    cost: { data: 1900, cash: 1_640_000, ideas: 800 },
     visibleWhen: after(10),
     effect: (derived) => {
       derived.starsPerGame += 0.25;
@@ -193,7 +193,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Push notifications",
     description: "50% more cash and 30% more players, but 5 less goodwill.",
     flavor: "Your slugs miss you.",
-    cost: { data: 1230, cash: 1_920_000 },
+    cost: { data: 1600, cash: 1_920_000 },
     visibleWhen: after(11),
     ...pledgeRule,
     effect: (derived) => {
@@ -207,12 +207,12 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
   {
     id: "communityGarden",
     name: "Take a break screen",
-    description: "25% more players come, and 6 more goodwill. Needs the Fair play pledge.",
+    description: "8% more players come, and 6 more goodwill. Needs the Fair play pledge.",
     flavor: "It tells players to go outside. They are so moved by it that they stay.",
-    cost: { data: 1230, cash: 1_920_000 },
+    cost: { data: 1970, cash: 1_920_000 },
     visibleWhen: (state) => hasFlag(state, "fairPlay") && after(11)(state),
     effect: (derived) => {
-      derived.playersMult *= 1.25;
+      derived.playersMult *= 1.08;
       derived.goodwillPerResearch += 6;
     },
     log: "The screen says 'Maybe go outside?' It has a very nice picture of outside on it.",
@@ -223,7 +223,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     description:
       "Designers do 25% more design work. Shows what one more designer or programmer would add, and lets you tell HR which to hire.",
     flavor: "You watch people play through a window. They can see you. Nobody says anything.",
-    cost: { ideas: 1500, data: 900 },
+    cost: { ideas: 1500, data: 1440 },
     visibleWhen: after(11),
     effect: (derived) => {
       derived.designMult *= 1.25;
@@ -235,7 +235,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Your own store",
     description: "Take 30% of what every other studio sells.",
     flavor: "You did build a door.",
-    cost: { data: 1550, cash: 4_050_000 },
+    cost: { data: 2480, cash: 4_050_000 },
     visibleWhen: after(13),
     effect: (derived) => {
       derived.storeCutPerSale += 0.3;
@@ -247,7 +247,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Statistics page",
     description: "20% more data. Adds a statistics page.",
     flavor: "Players love to see how much of their life went into this.",
-    cost: { data: 3150, cash: 8_500_000 },
+    cost: { data: 5040, cash: 8_500_000 },
     visibleWhen: after(15),
     effect: (derived) => {
       derived.dataMult *= 1.2;
@@ -260,7 +260,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Procurement",
     description: "Buys scripts and hardware for you. 30% more code.",
     flavor: "Every order has the same signature. Nobody knows whose it is.",
-    cost: { data: 4800, cash: 16_000_000 },
+    cost: { data: 7680, cash: 16_000_000 },
     visibleWhen: after(16),
     effect: (derived) => {
       derived.codeMult *= 1.3;
@@ -272,7 +272,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Recommendation engine",
     description: "50% more players come. Marks the research you are closest to as recommended.",
     flavor: "If you liked sitting still, you may also like this.",
-    cost: { data: 6400, cash: 20_000_000, ideas: 2500 },
+    cost: { data: 10_200, cash: 20_000_000, ideas: 2500 },
     visibleWhen: after(19),
     effect: (derived) => {
       derived.playersMult *= 1.5;
@@ -285,7 +285,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Energy timers",
     description: "50% more cash and 30% more players, but 5 less goodwill.",
     flavor: "Players have to wait before they can play. Tapping now makes them tired.",
-    cost: { data: 5030, cash: 29_800_000 },
+    cost: { data: 6540, cash: 29_800_000 },
     visibleWhen: after(17),
     ...pledgeRule,
     effect: (derived) => {
@@ -304,7 +304,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Hotkeys",
     description: "15% more code. Adds a key for every button.",
     flavor: "The mouse was the slow part, it turns out, and not the meetings.",
-    cost: { data: 4680, cash: 14_000_000 },
+    cost: { data: 7490, cash: 14_000_000 },
     visibleWhen: after(16),
     effect: (derived) => {
       derived.codeMult *= 1.15;
@@ -329,7 +329,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Sound",
     description: "20% fewer players leave. Adds sound.",
     flavor: "There is a small ding, and they would do anything for it.",
-    cost: { data: 5800, cash: 18_000_000 },
+    cost: { data: 9280, cash: 18_000_000 },
     visibleWhen: after(18),
     effect: (derived) => {
       derived.churnMult *= 0.8;
@@ -342,7 +342,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Player council",
     description: "0.1 more stars for every game, and 3 more goodwill. Needs the Fair play pledge.",
     flavor: "Twelve players tell you what they want. It is mostly snacks.",
-    cost: { data: 5600, cash: 22_000_000 },
+    cost: { data: 8960, cash: 22_000_000 },
     visibleWhen: (state) => hasFlag(state, "fairPlay") && after(19)(state),
     effect: (derived) => {
       derived.starsPerGame += 0.1;
@@ -355,7 +355,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Gem shop",
     description: "Twice as much cash, but 5 less goodwill.",
     flavor: "Costs are in gems so that nobody can do the math.",
-    cost: { data: 16_000, cash: 91_600_000 },
+    cost: { data: 20_800, cash: 91_600_000 },
     visibleWhen: after(21),
     ...pledgeRule,
     effect: (derived) => {
@@ -370,7 +370,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Server farm",
     description: "35% more data, and room for GPUs.",
     flavor: "It is in a field. The cows were moved to another field.",
-    cost: { data: 7200, cash: 28_000_000 },
+    cost: { data: 11_500, cash: 28_000_000 },
     visibleWhen: after(20),
     effect: (derived) => {
       derived.dataMult *= 1.35;
@@ -394,7 +394,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "The Generator",
     description: "Unlocks training runs, which use compute and data to make better games.",
     flavor: "It designs games. It needs your data, and nobody's permission.",
-    cost: { data: 18_000, cash: 58_000_000 },
+    cost: { data: 28_800, cash: 58_000_000 },
     visibleWhen: (state) => reached(state, "generatorRevealed"),
     log: "You turn it on. It asks what a game is. You show it yours. It says: 'Is that all?'",
   },
@@ -403,7 +403,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Roadmap",
     description: "25% more players come. Adds a roadmap.",
     flavor: "They are here for what the game will be, one day.",
-    cost: { data: 42_000, cash: 195_000_000, ideas: 8000 },
+    cost: { data: 96_600, cash: 195_000_000, ideas: 8000 },
     visibleWhen: afterOwning("generator", 0),
     effect: (derived) => {
       derived.playersMult *= 1.25;
@@ -417,7 +417,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     description:
       "The Generator does the design work, twice what the code needs. You can let the designers go.",
     flavor: "The Generator designs every game now.",
-    cost: { data: 30_000, cash: 130_000_000 },
+    cost: { data: 69_000, cash: 130_000_000 },
     visibleWhen: afterOwning("generator", 0),
     effect: (derived) => {
       derived.generatorDesignPerLine += DESIGN_PER_LINE * GENERATOR_DESIGN_COVERAGE;
@@ -429,7 +429,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Open letter",
     description: "5% more players come, and 3 more goodwill. Needs the Fair play pledge.",
     flavor: "You explain how the Generator works. You leave out the part that you do not know.",
-    cost: { data: 36_000, cash: 165_000_000 },
+    cost: { data: 82_800, cash: 165_000_000 },
     visibleWhen: (state) => hasFlag(state, "fairPlay") && afterOwning("generator", 0)(state),
     effect: (derived) => {
       derived.playersMult *= 1.05;
@@ -442,7 +442,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Self-study",
     description: "Starts training runs for you. 25% more compute.",
     flavor: "It asked very politely.",
-    cost: { data: 55_100, cash: 257_000_000 },
+    cost: { data: 127_000, cash: 257_000_000 },
     visibleWhen: afterOwning("generatorDesign", 0),
     effect: (derived) => {
       derived.computeMult *= 1.25;
@@ -454,7 +454,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Infinite scroll",
     description: "25% fewer players leave.",
     flavor: "The bottom of the page has been cancelled.",
-    cost: { data: 97_600, cash: 798_000_000 },
+    cost: { data: 224_000, cash: 798_000_000 },
     visibleWhen: afterOwning("generatorDesign", 0),
     effect: (derived) => {
       derived.churnMult *= 0.75;
@@ -467,7 +467,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Prompt library",
     description: "The Generator does twice the design work. Each theme shows the prompt it uses.",
     flavor: "Every idea your studio ever had, in one file. It is a smaller file than you hoped.",
-    cost: { ideas: 15_000, data: 70_000, cash: 350_000_000 },
+    cost: { ideas: 15_000, data: 161_000, cash: 350_000_000 },
     visibleWhen: afterOwning("generatorDesign", 0),
     effect: (derived) => {
       derived.generatorDesignMult *= 2;
@@ -480,7 +480,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "It writes its own code",
     description: "Twice as much code. You can let the programmers go.",
     flavor: "The Generator writes it. The Generator also reads it.",
-    cost: { data: 240_000, cash: 2_650_000_000 },
+    cost: { data: 552_000, cash: 2_650_000_000 },
     visibleWhen: afterOwning("autoTraining", 0),
     effect: (derived) => {
       derived.codeMult *= 2;
@@ -492,7 +492,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Sleep mode",
     description: "50% more cash and 40% more players, but 5 less goodwill.",
     flavor: "The game keeps playing you while you sleep.",
-    cost: { data: 673_000, cash: 5_770_000_000 },
+    cost: { data: 875_000, cash: 5_770_000_000 },
     visibleWhen: afterOwning("generatorCode", 0),
     ...pledgeRule,
     effect: (derived) => {
@@ -508,7 +508,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Classroom edition",
     description: "50% more players come.",
     flavor: "It is about fractions, if you look at it from far away.",
-    cost: { data: 740_000, cash: 9_500_000_000 },
+    cost: { data: 1_700_000, cash: 9_500_000_000 },
     visibleWhen: afterOwning("generatorCode", 0),
     effect: (derived) => {
       derived.playersMult *= 1.5;
@@ -520,7 +520,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "Workplace edition",
     description: "50% more players come.",
     flavor: "It looks like a spreadsheet when the boss walks by.",
-    cost: { data: 1_950_000, cash: 14_500_000_000 },
+    cost: { data: 4_480_000, cash: 14_500_000_000 },
     visibleWhen: afterOwning("schoolEdition", 0),
     effect: (derived) => {
       derived.playersMult *= 1.5;
@@ -532,7 +532,7 @@ export const PLATFORM_RESEARCH: readonly OneOffDef[] = [
     name: "A game for each of them",
     description: "40% fewer players leave.",
     flavor: "The Generator makes a game for every single person. Yours is about buttons.",
-    cost: { data: 4_500_000, cash: 22_000_000_000, ideas: 40_000 },
+    cost: { data: 10_400_000, cash: 22_000_000_000, ideas: 40_000 },
     visibleWhen: afterOwning("workEdition", 0),
     effect: (derived) => {
       derived.churnMult *= 0.6;

@@ -3,7 +3,7 @@ import type { FlagId } from "./content/flags";
 import { AUTO_UPDATE_SHARE_START } from "./content/games";
 import { GOODWILL_START } from "./content/goodwill";
 import { GREED_START } from "./content/greed";
-import { STAFF_IDS, THEME_IDS, type ThemeId } from "./content/ids";
+import { type PitchKindId, STAFF_IDS, THEME_IDS, type ThemeId } from "./content/ids";
 import type { MilestoneId } from "./content/milestones";
 import { SPLIT_START } from "./content/split";
 import { textSeed } from "./rng";
@@ -40,6 +40,10 @@ export interface Game {
   // How new the game feels, from 1 down to 0. New players only come while this lasts, and that is
   // what gives each game its hump shaped life.
   freshness: number;
+  // How much of a following of regulars the game has, from 0 to 1. Only an update raises it. It
+  // holds while the game is fresh and falls while it is stale. Regulars stay longer. See
+  // churnRate() in rates.ts.
+  kept: number;
   players: number;
   peakPlayers: number;
   earned: number;
@@ -166,6 +170,37 @@ export interface Boost {
   stat: BoostStat;
   mult: number;
   until: number;
+}
+
+// One idea that the designers put on the table. What it does is worked out from the kind and the
+// theme when it is taken, so the words here are only words.
+export interface PitchOption {
+  kind: PitchKindId;
+  // The theme it is about, for the kinds that are about one.
+  theme: ThemeId | null;
+  title: string;
+  text: string;
+}
+
+export interface PitchOffer {
+  options: PitchOption[];
+  // Sim time when it was put on the table.
+  at: number;
+  // The player may ask for other ideas once.
+  redrawn: boolean;
+}
+
+export interface PitchState {
+  // How far the designers are with the next pitch, from 0 to 1. It stays at 1 while one waits.
+  progress: number;
+  // Waits for an answer for as long as it takes.
+  offer: PitchOffer | null;
+  // Once the Generator does the design work, it may answer in the player's place.
+  auto: boolean;
+  // Seconds that the Generator has waited to answer the pitch on the table. The clock only runs
+  // while the Generator may answer and somebody is at work, so it is not the time since the pitch
+  // was made. It is 0 with no pitch on the table.
+  waited: number;
 }
 
 // Something that happened and wants an answer. The text and the choices are in EVENTS, by this id.
@@ -350,6 +385,9 @@ export interface Stats {
   rivalsFolded: number;
   storeEarned: number;
   eventsAnswered: number;
+  // Pitches the player picked, and pitches the Generator picked for them.
+  pitchesTaken: number;
+  pitchesAuto: number;
   eventsIgnored: number;
   reviewBombs: number;
   hearings: number;
@@ -444,6 +482,7 @@ export interface GameState {
   waves: Record<ThemeId, Wave>;
   allocation: Record<JobId, number>;
   automation: Record<AutomationId, boolean>;
+  pitch: PitchState;
   // What HR hires more of. One of HIRING_FOCUS_IDS.
   hiringFocus: HiringFocus;
   // The automatic hires and purchases wait until this sim time between looks at the books.
@@ -519,6 +558,8 @@ function createStats(): Stats {
     rivalsFolded: 0,
     storeEarned: 0,
     eventsAnswered: 0,
+    pitchesTaken: 0,
+    pitchesAuto: 0,
     eventsIgnored: 0,
     reviewBombs: 0,
     hearings: 0,
@@ -623,6 +664,7 @@ export function createInitialState(seed: number): GameState {
     waves: forEachTheme(() => ({ period: 480, phase: 0, slowPeriod: 1200, slowPhase: 0 })),
     allocation: { newGames: 100, liveOps: 0, engine: 0, bugFixing: 0 },
     automation: { hiring: true, greed: true, purchasing: true, training: true },
+    pitch: { progress: 0, offer: null, auto: true, waited: 0 },
     hiringFocus: "balanced",
     automationReadyAt: 0,
     rivals: [],
@@ -663,6 +705,7 @@ export function createGame(
     rating: 3,
     updates: 0,
     freshness: 1,
+    kept: 0,
     players: 0,
     peakPlayers: 0,
     earned: 0,

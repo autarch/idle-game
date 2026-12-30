@@ -1,5 +1,7 @@
 import {
   FRESHNESS_DECAY_PER_SECOND,
+  KEPT_FALL_PER_SECOND,
+  KEPT_FRESH_ABOVE,
   RATING_DRIFT_PER_SECOND,
   RETIRE_BELOW_FRESHNESS,
   RETIRE_BELOW_PEAK_SHARE,
@@ -42,6 +44,7 @@ export const gamesSystem: System = {
   run: (state, { dt, derived }) => {
     const freshnessKept = Math.exp(-FRESHNESS_DECAY_PER_SECOND * dt);
     const ratingKept = Math.exp(-RATING_DRIFT_PER_SECOND * dt);
+    const regularsKept = Math.exp(-KEPT_FALL_PER_SECOND * dt);
     const parts = ratingParts(state, derived);
     const studioMult = studioPlayersMult(state, derived);
     const studioChurnRate = studioChurn(state, derived);
@@ -59,6 +62,9 @@ export const gamesSystem: System = {
       game.players = settled + (game.players - settled) * Math.exp(-churn * dt);
       game.peakPlayers = Math.max(game.peakPlayers, game.players);
       game.freshness *= freshnessKept;
+      if (game.freshness < KEPT_FRESH_ABOVE) {
+        game.kept *= regularsKept;
+      }
       const target = ratingTarget(parts, game);
       game.rating = target + (game.rating - target) * ratingKept;
 

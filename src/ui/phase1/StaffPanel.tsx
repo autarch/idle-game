@@ -9,7 +9,6 @@ import type { StaffId } from "../../sim/content/ids";
 import type { MilestoneId } from "../../sim/content/milestones";
 import { STAFF } from "../../sim/content/staff";
 import type { RepeatableDef } from "../../sim/content/types";
-import { BULK_BUY_COUNT } from "../../sim/content/work";
 import { reached } from "../../sim/milestones";
 import { automationUnlocked, canLayOff } from "../../sim/platform";
 import { repeatableCost } from "../../sim/purchases";
@@ -19,6 +18,7 @@ import { formatCost, formatMoney } from "../format";
 import { OneMoreNote } from "../phase2/Design";
 import { CommandButton } from "../shared/CommandButton";
 import { Flavor } from "../shared/Flavor";
+import { MaxButton } from "../shared/MaxButton";
 import { NewTag } from "../shared/NewTag";
 import type { GameHandle, PanelProps } from "../types";
 import { PayNote } from "./PayAlert";
@@ -107,28 +107,27 @@ function LayOff({ state, game, id, title }: PanelProps & { id: StaffId; title: s
 
 interface BuyProps extends PanelProps {
   def: RepeatableDef;
-  count: number;
   verb: string;
 }
 
-function BuyButton({ state, game, def, count, verb }: BuyProps) {
-  const cost = repeatableCost(state, def, count);
+function BuyButton({ state, game, def, verb }: BuyProps) {
+  const cost = repeatableCost(state, def, 1);
   return (
     <CommandButton
       state={state}
       game={game}
-      command={{ type: "buyRepeatable", id: def.id, count }}
+      command={{ type: "buyRepeatable", id: def.id, count: 1 }}
       class="buy"
-      label={`${verb} ${count} ${def.name}, ${formatCost(state, cost)}`}
+      label={`${verb} 1 ${def.name}, ${formatCost(state, cost)}`}
       progress={costProgress(state, cost)}
     >
-      {count === 1 ? verb : `x${count}`}
+      {verb}
       <small>{formatCost(state, cost)}</small>
     </CommandButton>
   );
 }
 
-function Row(props: Omit<BuyProps, "count"> & { salary?: number }) {
+function Row(props: BuyProps & { salary?: number }) {
   const { state, game, def, salary } = props;
   const owned = ownedCount(state, def.id);
   const staff = STAFF.find(({ id }) => id === def.id);
@@ -154,8 +153,8 @@ function Row(props: Omit<BuyProps, "count"> & { salary?: number }) {
         {since !== undefined && <NewTag state={state} since={since} />}
       </div>
       <div class="hire-buttons">
-        {hasFlag(state, "bulkBuy") && <BuyButton {...props} count={BULK_BUY_COUNT} />}
-        <BuyButton {...props} count={1} />
+        {hasFlag(state, "bulkBuy") && <MaxButton {...props} />}
+        <BuyButton {...props} />
       </div>
       <div class="hire-note">
         <p>

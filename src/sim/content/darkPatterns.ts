@@ -199,6 +199,10 @@ export const AD_LINES: readonly string[] = [
   "FREE COINS in {game}!* (*Coins not included.)",
   "Your battery is at 100%. That is too much. Play {game}.",
 ];
+// The log tells the first clicks on an ad, and after that one click in this many.
+export const AD_CLICK_LOG_FIRST = 4;
+export const AD_CLICK_LOG_EVERY = 3;
+
 export const AD_CLICK_LINES: readonly string[] = [
   "You click your own ad. You pay yourself, and take a small fee.",
   "You click your own ad. The charts call you 'highly engaged'.",

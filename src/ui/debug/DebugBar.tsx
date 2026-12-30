@@ -16,6 +16,7 @@ import {
   notify,
   openFinalChoice,
   pastTheLastWall,
+  pitchReady,
   revealPhase1,
   revealPhase2,
   setAttention,
@@ -60,6 +61,7 @@ const JUMPS: readonly [string, (state: GameState) => void][] = [
   ["15", (state) => designWith(state, 15)],
   ["200", (state) => designWith(state, 200)],
   ["event", startEvent],
+  ["pitch", pitchReady],
   ["notification", notify],
 ];
 const LATE_JUMPS: readonly [string, (state: GameState) => void][] = [

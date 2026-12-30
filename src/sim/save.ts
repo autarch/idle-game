@@ -5,7 +5,14 @@ import { EVENTS_BY_ID } from "./content/events";
 import { AUTO_UPDATE_SHARE_MAX, AUTO_UPDATE_SHARE_MIN } from "./content/games";
 import { GOODWILL_MAX } from "./content/goodwill";
 import { GREED_MAX } from "./content/greed";
-import { PRICE_TAGS_ID, THEME_IDS } from "./content/ids";
+import {
+  PITCH_KIND_IDS,
+  type PitchKindId,
+  PRICE_TAGS_ID,
+  THEME_IDS,
+  type ThemeId,
+} from "./content/ids";
+import { PITCH_AUTO_WAIT_SECONDS } from "./content/pitches";
 import { ENERGY_MAX } from "./content/platformDarkPatterns";
 import { FINAL_DEPTH, JADED_MAX, MESSAGE_GAP_MOST, WARY_MAX } from "./content/recursion";
 import { textSeed } from "./rng";
@@ -25,6 +32,8 @@ import {
   type LootDrop,
   type OpenEvent,
   ownedCount,
+  type PitchOffer,
+  type PitchOption,
   type Release,
   type Review,
   type Rival,
@@ -115,6 +124,53 @@ function records<T extends object>(list: readonly unknown[], blank: T): T[] {
 // A field that is a record or null. mergeDefaults can't check one, since the default is null.
 function recordOrNull<T extends object>(value: unknown, blank: T): T | null {
   return isObject(value) ? (mergeDefaults(blank, value) as T) : null;
+}
+
+// A record with a fixed set of keys, such as the themes. mergeDefaults keeps a key that it does
+// not know, with whatever is in it, and a loop over the record would then trip over it.
+function onlyKeys(record: object, known: object): void {
+  for (const key of Object.keys(record)) {
+    if (!Object.hasOwn(known, key)) {
+      delete (record as Record<string, unknown>)[key];
+    }
+  }
+}
+
+// The kinds of pitch that are about a theme. One of those with no theme would do nothing.
+const THEMED_PITCHES: readonly PitchKindId[] = ["sequel", "newGenre"];
+
+// A pitch that waits. An idea of a kind that does not exist is dropped, and so is one about a
+// theme that does not exist or about no theme at all. A pitch with no ideas left is no pitch, so
+// that the designers start on the next one.
+function repairPitch(offer: unknown, now: number): PitchOffer | null {
+  if (!isObject(offer) || !Array.isArray(offer.options)) {
+    return null;
+  }
+  const options = offer.options.filter(isObject).flatMap((option): PitchOption[] => {
+    const { kind, title, text } = option;
+    if (
+      !PITCH_KIND_IDS.includes(kind as PitchKindId) ||
+      typeof title !== "string" ||
+      typeof text !== "string"
+    ) {
+      return [];
+    }
+    const themed = THEMED_PITCHES.includes(kind as PitchKindId);
+    if (themed && !THEME_IDS.includes(option.theme as ThemeId)) {
+      return [];
+    }
+    const theme = themed ? (option.theme as ThemeId) : null;
+    return [{ kind: kind as PitchKindId, theme, title, text }];
+  });
+  if (options.length === 0) {
+    return null;
+  }
+  return {
+    options,
+    // No pitch was made in the future. Whoever goes by its age would wait for it for good.
+    at: isNumber(offer.at) ? Math.min(now, Math.max(0, offer.at)) : now,
+    redrawn: offer.redrawn === true,
+  };
 }
 
 const oneOf = <T>(allowed: readonly T[], value: unknown, fallback: T): T =>
@@ -213,7 +269,7 @@ function repairLimits(state: GameState): void {
   limit(loot, ["crates", "gems"], 0);
   for (const game of state.games) {
     limit(game, ["rating"], 1, 5);
-    limit(game, ["freshness"], 0, 1);
+    limit(game, ["freshness", "kept"], 0, 1);
     limit(game, ["players", "size", "updates"], 0);
   }
   for (const rival of state.rivals) {
@@ -221,6 +277,8 @@ function repairLimits(state: GameState): void {
   }
   limit(portfolio, ["rating"], 1, 5);
   limit(portfolio, ["lines", "engine", "updates"], 0);
+  limit(state.pitch, ["progress"], 0, 1);
+  limit(state.pitch, ["waited"], 0, PITCH_AUTO_WAIT_SECONDS);
   for (const theme of Object.values(portfolio.themes)) {
     limit(theme, ["stock", "players", "shipped"], 0);
     limit(theme, ["flood"], 0, 1);
@@ -264,6 +322,13 @@ function repair(state: GameState): void {
   }
   // A phase that does not exist is left as it is. There is no telling which phase it was, and the
   // page refuses such a save, which is better than a game that starts over without a word.
+
+  const known = createInitialState(0);
+  onlyKeys(portfolio.themes, known.portfolio.themes);
+  onlyKeys(state.waves, known.waves);
+  onlyKeys(state.allocation, known.allocation);
+  onlyKeys(state.automation, known.automation);
+  onlyKeys(recursion.split, known.recursion.split);
 
   const blankGame = createGame({ id: 0, name: "", shippedAt: 0, size: 0, quality: 1 });
   state.games = records(state.games, blankGame);
@@ -319,6 +384,11 @@ function repair(state: GameState): void {
     }
   }
   repairLimits(state);
+  // After the limits, since it goes by the time, and the time is mended there.
+  state.pitch.offer = repairPitch(state.pitch.offer, state.time);
+  if (state.pitch.offer === null) {
+    state.pitch.waited = 0;
+  }
   const fresh = createInitialState(0);
   repairShares(state.allocation, fresh.allocation);
   repairShares(recursion.split, fresh.recursion.split);

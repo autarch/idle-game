@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { breakdown, combine, topLine, topLineAbout } from "../src/sim/breakdown";
 import { applyCommand } from "../src/sim/commands";
 import {
+  BUGS_ROOM_TEXT,
   FACTOR_LABELS,
   TOP_LINE_IDS,
   TOP_LINE_TEXT,
@@ -10,7 +11,7 @@ import {
 import { FORUM_COOLDOWN_SECONDS } from "../src/sim/content/work";
 import { derive } from "../src/sim/derived";
 import { codeIsWork, computeRate, dataRate } from "../src/sim/platform";
-import { economyMult, goodwillTarget, studioRates } from "../src/sim/rates";
+import { bugMoveRate, economyMult, goodwillTarget, studioRates } from "../src/sim/rates";
 import { computeKeptRate, engagementRate, splitCompute, waryMult } from "../src/sim/recursion";
 import type { GameState } from "../src/sim/state";
 import { MAX_STEP, STEP, tick } from "../src/sim/tick";
@@ -80,7 +81,9 @@ function offNext(from: GameState): Map<TopLineId, number> {
     for (const [id, move] of moves) {
       const { rate, factors } = breakdown(state, id, derived);
       const adds = factors.filter(({ op }) => op === "add").map(({ value }) => Math.abs(value));
-      move.shown.push(rate);
+      // The number for bugs is what one more moment of work would do. With no bugs and more
+      // fixing than making it is below 0, and the pile stays where it is.
+      move.shown.push(id === "bugs" ? bugMoveRate(state, derived) : rate);
       move.flow = Math.max(move.flow, ...(id === "hype" ? adds : []));
     }
     tick(state, LOOK_STEP);
@@ -182,7 +185,10 @@ describe("tooltips over a whole game", { timeout: BOT_TIMEOUT }, () => {
   );
 
   it("leaves nothing out that the player would miss", () => {
-    expect(shownOff).toBeLessThan(0.02);
+    // It was 2% while the number for bugs stood at 0 with no bugs. Now it shows what is made
+    // less what is fixed there, which is the small rest of two large numbers, and a factor like
+    // "x1.004" that the list leaves out is a larger share of that rest.
+    expect(shownOff).toBeLessThan(0.04);
   });
 
   // Two formulas can agree with each other and both be wrong. This is the one that asks the game.
@@ -347,7 +353,7 @@ describe("a tooltip", () => {
     expect(rate).toBe(studioRates(state).cash);
   });
 
-  it("says that old games take their bugs along, and never counts below no bugs", () => {
+  it("says that old games take their bugs along, and shows the room left at no bugs", () => {
     const state = phase2State();
     Object.assign(state.owned, { buildServer: 1, autoCoder: 10 });
     state.portfolio.lines = 1e6;
@@ -359,12 +365,31 @@ describe("a tooltip", () => {
     tick(state, STEP);
     expect((state.resources.bugs - bugs) / STEP / rate).toBeCloseTo(1, 2);
 
+    // With no bugs and more fixing than making, the number says how much room there is. The
+    // list still adds up to it, and the pile stays empty.
     state.resources.bugs = 0;
     state.owned.qa = 500;
+    // Enough to pay them, since testers who are not paid fix nothing.
+    state.resources.cash = 1e15;
     const none = breakdown(state, "bugs");
-    expect(none.factors.at(-1)?.id).toBe("spare");
-    expect(none.rate).toBe(0);
-    expect(studioRates(state).bugs).toBe(0);
+    expect(none.rate).toBeLessThan(0);
+    expect(studioRates(state).bugs).toBe(none.rate);
+    expect(combine(none.factors)).toBeCloseTo(none.rate);
+    expect(none.factors.map(({ id }) => id)).not.toContain("retired");
+    expect(bugMoveRate(state)).toBe(0);
+    // A number below 0 next to a pile that stays at 0 gets a word in the tooltip.
+    expect(none.about).toContain(BUGS_ROOM_TEXT);
+    tick(state, STEP);
+    expect(state.resources.bugs).toBe(0);
+    // Fewer testers than bugs being made: the number is above 0, and that is what happens.
+    state.owned.qa = 0;
+    state.allocation = { newGames: 100, liveOps: 0, engine: 0, bugFixing: 0 };
+    const rising = breakdown(state, "bugs").rate;
+    expect(rising).toBeGreaterThan(0);
+    expect(breakdown(state, "bugs").about).not.toContain(BUGS_ROOM_TEXT);
+    expect(bugMoveRate(state)).toBe(rising);
+    tick(state, STEP);
+    expect(state.resources.bugs / STEP / rising).toBeCloseTo(1, 2);
   });
 
   it("counts only the compute that goes to the bank, once there are bots", () => {

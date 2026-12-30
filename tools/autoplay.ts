@@ -5,22 +5,27 @@ import { finalStats, gameTitle } from "../src/sim/endings";
 import { gamesShippedTotal } from "../src/sim/platform";
 import { attention } from "../src/sim/rates";
 import { createInitialState, type GameState } from "../src/sim/state";
-import { experiments, platformExperiments, recursionExperiments } from "./experiments";
+import {
+  experiments,
+  pitchExperiments,
+  platformExperiments,
+  recursionExperiments,
+} from "./experiments";
 import { POLICIES, type PolicyId } from "./policies";
 import { dryWatcher, type Gap, longestRevealGap, run } from "./runner";
 
 const USAGE = `Usage: just autoplay [--policy NAME] [--seed N] [--hours N] [--until MILESTONE_ID]
                      [--ending wait|ship|letGo] [--runs N]
-       just autoplay --experiments [--phase 2|3]
+       just autoplay --experiments [--phase 2|3] [--pitches]
 
 Plays to the final choice of phase 3 and stops there. With --ending ship the bot ships the game
 and plays it again, --runs times in all (2 if not given). With --ending letGo it shuts the servers
 down and watches to the end.
 
 --experiments compares greed settings, crunch habits, and dark patterns over a few seeds. With
---phase 2 it compares trends, sliders, rivals, and the other choices of phase 2, which takes a few
-minutes. With --phase 3 it compares the split of compute, what to do with idlers, and the research
-of phase 3.
+--phase 2 it compares trends, sliders, rivals, and the other choices of phase 2, which takes many
+minutes. With --phase 2 --pitches it compares the ways to answer pitches and nothing else. With
+--phase 3 it compares the split of compute, what to do with idlers, and the research of phase 3.
 
 Policies:
 ${Object.entries(POLICIES)
@@ -44,6 +49,7 @@ function readArgs() {
         runs: { type: "string" },
         phase: { type: "string", default: "1" },
         experiments: { type: "boolean", default: false },
+        pitches: { type: "boolean", default: false },
         help: { type: "boolean", default: false },
       },
     }).values;
@@ -69,7 +75,7 @@ if (args.help) {
 if (args.experiments) {
   const tables: Record<string, () => string> = {
     "1": experiments,
-    "2": platformExperiments,
+    "2": args.pitches ? pitchExperiments : platformExperiments,
     "3": recursionExperiments,
   };
   console.log((tables[args.phase] ?? experiments)());

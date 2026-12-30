@@ -1,4 +1,5 @@
 import {
+  BUGS_ROOM_TEXT,
   FACTOR_LABELS,
   type FactorLabel,
   GOODWILL_DIGITS,
@@ -21,6 +22,7 @@ import {
 import {
   autoClickLines,
   bugParts,
+  bugRate,
   cashParts,
   codeParts,
   goodwillParts,
@@ -133,7 +135,7 @@ function cashFactors(state: GameState, derived: Derived): Factor[] {
 }
 
 function ideaFactors(state: GameState, derived: Derived): Factor[] {
-  const { you, crowd, designers, research, crunch, paid } = ideaParts(state, derived);
+  const { you, crowd, regulars, designers, research, crunch, paid } = ideaParts(state, derived);
   return reached(state, "ideasRevealed")
     ? [
         plus("designers", designers),
@@ -142,6 +144,7 @@ function ideaFactors(state: GameState, derived: Derived): Factor[] {
         times("unpaid", paid),
         plus("you", you),
         plus("crowd", crowd),
+        plus("regulars", regulars),
       ]
     : [];
 }
@@ -157,10 +160,7 @@ function hypeFactors(state: GameState, derived: Derived): Factor[] {
 }
 
 function bugFactors(state: GameState, derived: Derived): Factor[] {
-  const { written, research, crunch, machine, testers, slider, retired, spare } = bugParts(
-    state,
-    derived,
-  );
+  const { written, research, crunch, machine, testers, slider, retired } = bugParts(state, derived);
   return [
     plus("written", written),
     times("research", research),
@@ -169,7 +169,6 @@ function bugFactors(state: GameState, derived: Derived): Factor[] {
     plus("testers", -testers),
     plus("bugSlider", -slider),
     plus("retired", -retired),
-    plus("spare", spare),
   ];
 }
 
@@ -292,11 +291,13 @@ function thatMatter(factors: readonly Factor[]): Factor[] {
 }
 
 // The short text for a number. Every player can see this, with the research or without.
-export function topLineAbout(state: GameState, id: TopLineId): string {
+export function topLineAbout(state: GameState, id: TopLineId, derived = derive(state)): string {
   const { about, later = {} } = TOP_LINE_TEXT[id];
-  return (
-    (state.phase >= 3 ? (later[3] ?? later[2]) : state.phase === 2 ? later[2] : undefined) ?? about
-  );
+  const text =
+    (state.phase >= 3 ? (later[3] ?? later[2]) : state.phase === 2 ? later[2] : undefined) ?? about;
+  // A rate below 0 next to a pile that does not move needs a word.
+  const room = id === "bugs" && state.resources.bugs <= 0 && bugRate(state, derived) < 0;
+  return room ? `${text} ${BUGS_ROOM_TEXT}` : text;
 }
 
 // Everything about one number, whether the player has the research or not. Tests and the bot use
@@ -306,7 +307,7 @@ export function breakdown(state: GameState, id: TopLineId, derived = derive(stat
   return {
     id,
     name: TOP_LINE_TEXT[id].name,
-    about: topLineAbout(state, id),
+    about: topLineAbout(state, id, derived),
     rate: combine(factors),
     unit: id === "goodwill" ? "level" : "perSecond",
     factors: thatMatter(factors),
