@@ -330,15 +330,96 @@
   --meter: var(--text);
 }
 
-/* What the next layer is run by. The cards look like the pitches of phase 2. */
+/* The line in the stack about what the deepest layer is run by. */
 .charter-section {
   margin-bottom: 0.75rem;
 }
 
-.charter-waits {
-  padding: 0.5rem 0.625rem 0.625rem;
+/* Drafts have a clock on them, and all three must be in view with their buttons. Where the page
+   has the height of the window, the rest of the middle column makes room for as long as they
+   wait. It is hidden and not taken away, so that the open tab and what was picked in its panels
+   are as they were afterwards. Where the page scrolls, the drafts are just the first thing in
+   it. The cards look like the pitches of phase 2. */
+@media (min-width: 76rem) and (min-height: 36rem) {
+  .center.has-drafts > :not(.charter-drafts, .final-choice, .cycles-panel) {
+    display: none;
+  }
+}
+
+/* A high window has room for the drafts and for the number that they are about. */
+@media (min-width: 76rem) and (min-height: 36rem) and (max-height: 59.99rem) {
+  .center.has-drafts > .cycles-panel {
+    display: none;
+  }
+}
+
+/* In a window that is too low even so, the drafts scroll and the page does not. */
+.center > .charter-drafts.panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
   border: 2px solid var(--accent);
-  border-radius: calc(var(--radius) * 0.75);
+  scrollbar-width: thin;
+}
+
+.charter-drafts .pitch h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+/* Side by side sooner than the pitches of phase 2, which have no clock: one below the other, the
+   last button is a long way down. */
+@container pitches (min-width: 24rem) {
+  .charter-drafts .pitches {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* A phone: one below the other. Without the jokes, and with each button next to its name, all
+   three are on the screen at once. */
+@container pitches (max-width: 23.99rem) {
+  .charter-drafts .pitch-about,
+  .charter-drafts .pitch-lead {
+    display: none;
+  }
+
+  .charter-drafts .pitch {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+  }
+
+  .charter-drafts .pitch > * {
+    grid-column: 1 / -1;
+  }
+
+  .charter-drafts .pitch > h3 {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .charter-drafts .pitch > .pitch-pick {
+    grid-row: 1;
+    grid-column: 2;
+    width: auto;
+  }
+}
+
+/* A low window drops the jokes before it makes anyone scroll with a clock running. */
+@media (max-height: 44rem) {
+  .charter-drafts {
+    font-size: 0.8125rem;
+  }
+
+  .charter-drafts .pitch-about,
+  .charter-drafts .pitch-lead {
+    display: none;
+  }
+
+  .charter-drafts .pitch {
+    gap: 0.25rem;
+    padding: 0.375rem 0.5rem 0.5rem;
+  }
 }
 
 .charter-section h3 {
@@ -1142,7 +1223,8 @@
    phase 3 is about. Then what the player sets, and then the rest of what they watch. */
 @media (max-width: 51.99rem) {
   .final-choice,
-  .final-stats {
+  .final-stats,
+  .charter-drafts {
     order: -4;
   }
 

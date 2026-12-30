@@ -14,11 +14,19 @@ import { goToEnding } from "../debug/jumps";
 import { formatClock } from "../format";
 import { press } from "../testButtons";
 import type { GameHandle, PanelProps, TabId } from "../types";
-import { CharterSection } from "./Charters";
+import { CharterDrafts, CharterSection } from "./Charters";
 
-const section = (state: GameState, game: unknown = {}) => (
-  <CharterSection {...({ state, game, derived: derive(state) } as unknown as PanelProps)} />
-);
+// Both places where the page says something about charters: the drafts in the middle of the page,
+// and the line in the stack.
+const section = (state: GameState, game: unknown = {}) => {
+  const props = { state, game, derived: derive(state) } as unknown as PanelProps;
+  return (
+    <>
+      <CharterDrafts {...props} />
+      <CharterSection {...props} />
+    </>
+  );
+};
 const draw = (state: GameState) => renderToString(section(state));
 
 const quiet = { problems: () => [], brokenSave: () => null } as unknown as GameHandle;
@@ -70,7 +78,7 @@ describe("charters", () => {
   it("are nowhere before prestige", () => {
     const state = deep(false);
     state.recursion.progress = 1;
-    expect(draw(state)).toBe("");
+    expect(words(draw(state))).toBe("");
     const page = words(drawApp(state));
     expect(page).toContain("It is waiting for you.");
     // The research that brings them may already talk about them.
@@ -93,7 +101,7 @@ describe("charters", () => {
       expect(html).toContain(CHARTERS[kind].name);
       expect(html).toContain(`A joke about ${kind}.`);
     }
-    expect(html).toContain(`Unsigned in ${formatClock(CHARTER_WAIT_SECONDS - 5)}, it starts plain`);
+    expect(html).toContain(`unsigned in ${formatClock(CHARTER_WAIT_SECONDS - 5)}, it starts plain`);
     // Good and bad are told apart by more than their color.
     expect(html).toContain("Good:");
     expect(html).toContain("Bad:");
@@ -165,20 +173,38 @@ describe("charters", () => {
     expect(words(draw(state))).not.toContain("twice as fast");
   });
 
-  it("can't be missed from another tab", () => {
+  it("are in the middle of the page whatever tab is open, and only there", () => {
     const state = waiting("crunch", "tiny", "hit");
     state.flags.tabs = true;
-    const page = drawApp(state, "portfolio");
-    expect(page).toContain("a charter waits");
-    expect(page).not.toContain("Sign this");
-    expect(words(page)).toMatch(/needs a charter from you, or it starts plain in 0:\d\d/);
+    for (const tab of ["stack", "portfolio"] as const) {
+      const page = drawApp(state, tab);
+      // The class is what makes the rest of the column give them the room, see phase3.css.
+      expect(page, tab).toContain('<div class="column center has-drafts">');
+      expect(page.match(/Sign this/g), tab).toHaveLength(3);
+      expect(page.match(/A charter for depth 5/g), tab).toHaveLength(1);
+      expect(words(page), tab).toMatch(/needs a charter from you, or it starts plain in 0:\d\d/);
+    }
+    // The rule that hides the rest of the column names these two.
+    expect(drawApp(state, "stack")).toMatch(/class="panel pitch-section charter-drafts"/);
+    expect(drawApp(state, "stack")).toMatch(/class="panel attention-panel cycles-panel/);
+    // Drafts with nothing on them must not empty the column.
+    const blank = waiting();
+    blank.flags.tabs = true;
+    expect(drawApp(blank, "stack")).not.toContain("has-drafts");
+    // Once one is signed, the column is as it was, and the stack says what was signed.
+    applyCommand(state, { type: "signCharter", index: 1 });
+    const after = drawApp(state, "stack");
+    expect(after).toContain('<div class="column center">');
+    expect(after).not.toContain("Sign this");
+    expect(words(after)).toContain(`runs on: ${CHARTERS.tiny.name}.`);
   });
 
   it("are gone in the ending", () => {
     const state = waiting("crunch", "tiny", "hit");
     goToEnding(state, "servers");
     expect(state.ending).not.toBeNull();
-    expect(draw(state)).toBe("");
+    expect(words(draw(state))).toBe("");
+    expect(drawApp(state)).not.toContain("has-drafts");
     expect(words(drawApp(state))).not.toContain("charter from you");
   });
 });

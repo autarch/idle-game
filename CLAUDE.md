@@ -210,6 +210,10 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
     `waryAfterCharter`), so ending processes with the drafts on the table is not free. A test
     flicks each control and compares the layers.
   - `goDeeper` is refused once the studios ship themselves, so nobody can pay to skip the drafts.
+  - On the screen the drafts are `CharterDrafts`, the first thing in the middle column whatever
+    tab is open. They have a clock, so all three must be in view with their buttons and no
+    scrolling. On a wide page `phase3.css` hides the rest of that column while they wait. If you
+    add text to a card, look at it in a window of 1280 by 600 and on a phone.
   - If you change the numbers, run `just autoplay --experiments --phase 3 --charters`. Signing by
     the stack must beat signing the first draft by 5 to 10%, no single kind may beat it, and
     never signing must be the slowest. `chartersAreAChoice` in `tests/recursion-choices.ts`

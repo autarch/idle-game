@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from "preact/hooks";
 import {
   type CharterEffect,
   type CharterInfo,
@@ -16,9 +17,9 @@ import { NewTag } from "../shared/NewTag";
 import type { PanelProps } from "../types";
 import { label } from "../words";
 
-// Drafts that wait for the player. The tabs and the wall say so on the rest of the page.
+// Drafts that wait for the player. The wall says so on the rest of the page.
 export const charterWaits = (state: GameState): boolean =>
-  chartersOpen(state) && state.recursion.charter.offer !== null;
+  chartersOpen(state) && (state.recursion.charter.offer?.options.length ?? 0) > 0;
 
 const percent = (share: number) => `${Math.round(share * 100)}%`;
 
@@ -108,7 +109,8 @@ function againstText(state: GameState, { kind }: CharterOptionInfo, info: Charte
     case "tiny":
       return last;
     case "hit":
-      return `Now ${formatShare(info.idleShare)} are idle. You have ${formatCost(state, { compute: info.compute })}, and to bring them back costs ${formatCost(state, { compute: info.backCost })}.`;
+      // What the player has is at the top of the page.
+      return `Now ${formatShare(info.idleShare)} are idle. To bring them back costs ${formatCost(state, { compute: info.backCost })}.`;
   }
 }
 
@@ -121,7 +123,7 @@ function CharterCard({ state, game, option, info }: CardProps) {
   const { index, name, text, effects } = option;
   return (
     <li class="pitch">
-      <h4>{name}</h4>
+      <h3>{name}</h3>
       {/* What the charter is in plain words is left out here: the list says the same in numbers,
           and there is a clock running. It is on the page once the charter is signed. */}
       <p class="pitch-about">
@@ -160,23 +162,56 @@ function CharterCard({ state, game, option, info }: CardProps) {
   );
 }
 
-function Drafts(props: PanelProps & { info: CharterInfo }) {
-  const { info } = props;
+// Three drafts, which have a clock on them. So while they wait they are the first thing in the
+// middle of the page, whatever tab is open: in a tab under the other panels, the buttons were
+// below the edge of most screens. On a wide page the rest of the column is hidden for that long,
+// see phase3.css.
+export function CharterDrafts(props: PanelProps) {
+  const { state, derived } = props;
+  const waits = charterWaits(state);
+  const root = useRef<HTMLElement>(null);
+  // Once the drafts are gone, so is this heading. The line about the new charter stays, and if
+  // another tab is open, the button of that tab.
+  const { heading, onClickCapture } = useFocusAfterPick(waits, () => {
+    const column = root.current?.parentElement;
+    return (
+      column?.querySelector<HTMLElement>(".charter-section h3") ??
+      column?.querySelector<HTMLElement>(".tab[aria-current]") ??
+      null
+    );
+  });
+  // On a wide page the rest of the column is hidden while the drafts wait, see phase3.css. A
+  // focus on something in there would be dropped by the browser without a word.
+  useLayoutEffect(() => {
+    const focused = document.activeElement;
+    const inColumn = root.current?.parentElement?.contains(focused) === true;
+    if (waits && inColumn && focused?.getClientRects().length === 0) {
+      heading.current?.focus({ preventScroll: true });
+    }
+  });
+  if (!waits) {
+    // It stays on the page, so that it knows where the focus was when the drafts went.
+    return <section ref={root} class="charter-drafts" hidden />;
+  }
+  const info = charterInfo(state, derived);
   return (
-    <>
-      <p class="pitch-lead">
-        Sign one. It is free, and the layer makes up the time you take to read.{" "}
+    <section ref={root} class="panel pitch-section charter-drafts" onClickCapture={onClickCapture}>
+      <h2 ref={heading} tabIndex={-1}>
+        <span>A charter for depth {info.forDepth}</span>
         {/* No live region: it would read out a new number each second. */}
-        <b class="pitch-countdown">
-          Unsigned in {formatClock(Math.ceil(info.unsignedIn ?? 0))}, it starts plain.
-        </b>
+        <span class="heading-note pitch-countdown">
+          unsigned in {formatClock(Math.ceil(info.unsignedIn ?? 0))}, it starts plain
+        </span>
+      </h2>
+      <p class="pitch-lead">
+        Sign one. It is free, and the layer makes up the time you take to read.
       </p>
       <ul class="pitches">
         {info.options.map((option) => (
-          <CharterCard key={option.index} option={option} {...props} />
+          <CharterCard key={option.index} option={option} info={info} {...props} />
         ))}
       </ul>
-    </>
+    </section>
   );
 }
 
@@ -217,27 +252,23 @@ export function charterName(state: GameState): string | undefined {
   return chartersOpen(state) && kind !== "" ? CHARTERS[kind].name : undefined;
 }
 
-export function CharterSection(props: PanelProps) {
-  const { state, derived } = props;
+// The line in the stack about the charter of the deepest layer. Drafts are not drawn here, see
+// CharterDrafts, and while they wait this says nothing: it would be about the layer before.
+export function CharterSection({ state, derived }: PanelProps) {
   const info = charterInfo(state, derived);
-  const waits = info.options.length > 0;
-  const { heading, onClickCapture } = useFocusAfterPick(info.open && waits);
-  if (!info.open) {
+  if (!info.open || charterWaits(state)) {
     return null;
   }
   return (
-    <div
-      class={`pitch-section charter-section ${waits ? "charter-waits" : ""}`}
-      onClickCapture={onClickCapture}
-    >
-      <h3 ref={heading} tabIndex={-1}>
+    <div class="pitch-section charter-section">
+      {/* It can get the focus, since that is where CharterDrafts sends the keyboard. */}
+      <h3 tabIndex={-1}>
         <span>
-          {waits ? `A charter for depth ${info.forDepth}` : label(state, "Charter")}
+          {label(state, "Charter")}
           <NewTag state={state} since="chartersRevealed" />
         </span>
-        {waits && <span class="heading-note">waiting for you</span>}
       </h3>
-      {waits ? <Drafts info={info} {...props} /> : <Current state={state} info={info} />}
+      <Current state={state} info={info} />
     </div>
   );
 }

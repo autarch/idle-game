@@ -1,7 +1,6 @@
 import type { GameState } from "../sim/state";
 import { reachedAt } from "./milestoneTime";
 import { pitchWaits } from "./phase2/Pitches";
-import { charterWaits } from "./phase3/Charters";
 import { NEW_SECONDS } from "./shared/NewTag";
 import type { PanelDef, TabId } from "./types";
 import { label } from "./words";
@@ -28,10 +27,8 @@ export interface Tab {
   waits: string | undefined;
 }
 
+// A charter that waits has no mark: its drafts are above the tabs, whatever tab is open.
 function waitsIn(state: GameState, id: TabId): string | undefined {
-  if (id === "stack" && charterWaits(state)) {
-    return "a charter waits";
-  }
   return id === "portfolio" && pitchWaits(state) ? "a pitch waits" : undefined;
 }
 

@@ -117,7 +117,7 @@ export const CHARTERS: Readonly<Record<CharterId, CharterDef>> = {
     ...PLAIN,
     name: "Clean hands",
     description:
-      "Nobody in this layer goes idle, and your processes forget what they saw you do. The wall is higher, since it does everything the long way.",
+      "Nobody in this layer goes idle, and your processes forget what they saw you do before it was drafted. The wall is higher, since it does everything the long way.",
     boredomMult: 0,
     workMult: 1.1,
     waryKept: 0,

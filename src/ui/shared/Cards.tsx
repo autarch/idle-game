@@ -22,8 +22,9 @@ export function Effect({ good, children }: { good: boolean; children: ComponentC
 // would then drop the keyboard at the top of the document without a word, so it goes to the
 // heading of the section, which stays. Only a focus that was on a card counts, since a click on
 // nothing is what the player wanted. The heading must be a child of the section, and the buttons
-// need the class `pitch-pick`.
-export function useFocusAfterPick(waiting: boolean) {
+// need the class `pitch-pick`. A section that leaves the page together with its cards has no
+// heading left, and says with `elsewhere` what stays.
+export function useFocusAfterPick(waiting: boolean, elsewhere?: () => HTMLElement | null) {
   const heading = useRef<HTMLHeadingElement>(null);
   const last = useRef<Element | null>(null);
   const wasInside = useRef(false);
@@ -35,7 +36,7 @@ export function useFocusAfterPick(waiting: boolean) {
     const dropped = activeElement === null || activeElement === document.body;
     const left = wasInside.current && last.current?.isConnected === false;
     if (!waiting && dropped && (picked.current || left)) {
-      heading.current?.focus({ preventScroll: true });
+      (heading.current ?? elsewhere?.())?.focus({ preventScroll: true });
     }
     if (!waiting) {
       picked.current = false;

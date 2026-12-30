@@ -23,6 +23,7 @@ import { EventCard } from "./phase2/EventCard";
 import { NewsTicker } from "./phase2/NewsTicker";
 import { Notifications } from "./phase2/Notifications";
 import { SleepMode } from "./phase2/SleepMode";
+import { CharterDrafts, charterWaits } from "./phase3/Charters";
 import { Announcer, FromAbove, FromBelow } from "./phase3/Messages";
 import { ShipCard } from "./phase3/ShipCard";
 import { loadPrefs, type Prefs, prefsForNew, savePrefs } from "./prefs";
@@ -220,6 +221,8 @@ export function App(appProps: AppProps) {
     lastTab.current = usualTab;
   }
   const openTab = lastTab.current;
+  // Drafts of a charter have a clock, so they get the middle of the page while they wait.
+  const drafts = state.phase === 3 && charterWaits(state);
   const panelsIn = (area: PanelDef["area"]) =>
     panels
       .filter((panel) => panel.area === area)
@@ -245,8 +248,9 @@ export function App(appProps: AppProps) {
       {live && <PayAlert {...props} />}
       <main class="board">
         <div class="column actions">{panelsIn("actions")}</div>
-        <div class="column center">
+        <div class={drafts ? "column center has-drafts" : "column center"}>
           <Keepsakes state={state} game={game} />
+          {state.phase === 3 && <CharterDrafts {...props} />}
           {hasFlag(state, "tutorial") && live && <Tutorial state={state} game={game} />}
           {panelsIn("always")}
           {hasTabs && <TabBar state={state} tabs={tabs} open={openTab} onOpen={setTab} />}

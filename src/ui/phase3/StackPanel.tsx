@@ -126,7 +126,7 @@ export function StackPanel(props: PanelProps) {
               : "each one is a studio that one of your players runs"}
         </span>
       </h2>
-      {/* Above the studios, since it has a clock and they are taller than most screens. */}
+      {/* Above the studios, since they are taller than most screens. */}
       <CharterSection {...props} />
       {!shuttingDown && (
         <nav class="depth-strip" aria-label="Look from depth">
