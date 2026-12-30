@@ -39,3 +39,7 @@ page. The page is in `src/ui/`. `PLAN.md` is the design, and `CLAUDE.md` describ
 ## Deploys
 
 Render builds the site from `render.yaml` on every push to `master`.
+
+## License
+
+MIT. See `LICENSE`.
