@@ -326,6 +326,15 @@ body {
   gap: 0 0.75rem;
 }
 
+/* A number written like 6.40e+16 says what it is under the mouse. The dots say that there is
+   something to see. fullNumbers.ts marks the numbers. Without a mouse there is nothing to see, so
+   there are no dots. */
+@media (hover: hover) {
+  ::highlight(full-number) {
+    text-decoration: underline dotted;
+  }
+}
+
 .app button.link {
   padding: 0;
   border: 0;
