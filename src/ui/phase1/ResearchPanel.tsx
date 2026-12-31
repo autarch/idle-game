@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from "preact/hooks";
 import { ONE_OFFS } from "../../sim/content";
+import { GATE_IDS } from "../../sim/content/gates";
 import { PLATFORM_RESEARCH } from "../../sim/content/platform";
 import type { OneOffDef } from "../../sim/content/types";
 import { recommendedResearch } from "../../sim/purchases";
@@ -16,7 +17,12 @@ import { NewTag } from "../shared/NewTag";
 import type { PanelProps } from "../types";
 import { label } from "../words";
 
-const DONE_MS = 5000;
+// How long something that was bought keeps its place.
+export const DONE_MS = 5000;
+
+// The gates are bought next to the meter that they hold, and not in this list. Once they are built
+// they are things that the studio knows, like any other.
+const LISTED = ONE_OFFS.filter(({ id }) => !GATE_IDS.includes(id));
 
 // Money ends with phase 2, and ideas and code are no use after it. What they would have bought
 // leaves the list with them. Compute is all there is to pay with, and data until the bots are
@@ -34,7 +40,7 @@ function useArrivals(state: GameState): Map<string, number> {
   const ref = useRef<Map<string, number> | null>(null);
   const first = ref.current === null;
   ref.current ??= new Map();
-  for (const def of ONE_OFFS) {
+  for (const def of LISTED) {
     if (isOpen(state, def) && !ref.current.has(def.id)) {
       // What is there when the page loads is not news, unless research itself is.
       ref.current.set(def.id, first ? reachedAt(state, "researchRevealed") : state.time);
@@ -43,7 +49,7 @@ function useArrivals(state: GameState): Map<string, number> {
   return ref.current;
 }
 
-function ProjectButton({
+export function ProjectButton({
   def,
   hotkey,
   describedBy,
@@ -118,7 +124,7 @@ export function ResearchPanel(props: PanelProps) {
   };
 
   const shown = [...arrivals.keys()]
-    .map((id) => ONE_OFFS.find((def) => def.id === id))
+    .map((id) => LISTED.find((def) => def.id === id))
     .filter((def) => def !== undefined)
     .filter((def) => isOpen(state, def) || finished.includes(def.id));
   // What the player has sworn off goes out of the way, but only once the pointer has left the list.

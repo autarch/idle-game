@@ -1,3 +1,4 @@
+import { gatesBuilt } from "../gates";
 import { gamesShippedTotal } from "../platform";
 import { timePlayed, timePlayedInAll } from "../played";
 import type { GameState } from "../state";
@@ -215,6 +216,13 @@ export const FINAL_STATS: readonly FinalStatDef[] = [
     label: "People laid off",
     kind: "number",
     value: (state) => state.stats.staffLaidOff + state.stats.staffFired,
+  },
+  {
+    id: "handedOver",
+    label: "Kinds of machines handed over to people",
+    kind: "number",
+    value: gatesBuilt,
+    when: (state) => gatesBuilt(state) > 0,
   },
   {
     id: "processes",

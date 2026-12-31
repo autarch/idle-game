@@ -17,7 +17,7 @@ import { textSeed } from "./rng";
 
 // Bump this when a change to GameState needs a migration. See MIGRATIONS in save.ts. A new field
 // does not need one, because loading fills in missing fields from createInitialState.
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export type Phase = 1 | 2 | 3;
 

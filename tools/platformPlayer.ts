@@ -1,6 +1,7 @@
 import type { Command } from "../src/sim/commands";
 import type { HiringFocus } from "../src/sim/content/automation";
 import { EVENTS_BY_ID } from "../src/sim/content/events";
+import { GATES } from "../src/sim/content/gates";
 import {
   type PitchKindId,
   PLATFORM_DARK_PATTERN_IDS,
@@ -30,7 +31,7 @@ import {
   themeForecast,
 } from "../src/sim/platform";
 import { maxAffordable } from "../src/sim/purchases";
-import { bugHarm, factoryRuns, ideaRate, jobUnlocked } from "../src/sim/rates";
+import { bugHarm, factoryRuns, ideaRate, jobUnlocked, nextGate } from "../src/sim/rates";
 import { type GameState, hasFlag, JOB_IDS, type JobId, ownedCount } from "../src/sim/state";
 
 // How a pretend player plays phase 2. The parts about hiring, greed, and clicks are the same as in
@@ -192,11 +193,15 @@ function gems(state: GameState): Command[] {
   return commands;
 }
 
-// Seconds until the studio can pay for the research it would buy next, for each thing that
-// research costs. This is what the player is waiting for.
+// Seconds until the studio can pay for what it would buy next, a gate or research, for each thing
+// that costs. This is what the player is waiting for.
 function waits(state: GameState, derived: Derived, darkPatterns: boolean): Record<string, number> {
   const [next] = research(state, darkPatterns);
-  const def = PLATFORM_RESEARCH.find(({ id }) => next?.type === "buyOneOff" && id === next.id);
+  // A gate that is on the table comes before any research, since the meter stops at it.
+  const gate = nextGate(state);
+  const def = gate?.visibleWhen(state)
+    ? gate
+    : PLATFORM_RESEARCH.find(({ id }) => next?.type === "buyOneOff" && id === next.id);
   const rates: Record<string, number> = {
     cash: platformIncome(state, derived),
     data: dataRate(state, derived),
@@ -322,6 +327,10 @@ export function createPlatformPlayer(
   return (state) => {
     const commands: Command[] = [
       { type: "shipBatch" },
+      // First of all that costs something: the meter stands still until a gate is built.
+      ...GATES.filter(({ id }) => ownedCount(state, id) === 0).map(
+        ({ id }) => ({ type: "buyOneOff", id }) as const,
+      ),
       ...dealWithRivals(state, options),
       ...research(state, darkPatterns),
       ...RESEARCH.filter(({ id }) => ownedCount(state, id) === 0).map(

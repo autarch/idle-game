@@ -1,5 +1,8 @@
+import { attention, nextGate } from "../rates";
 import { type GameState, ownedCount } from "../state";
 import { HIGH_GOODWILL, LOW_GOODWILL } from "./events";
+import { GATE_HELD_FROM } from "./factory";
+import { GATE_BUILT_SHAPES, GATE_HELD_SHAPES, GATES } from "./gates";
 import {
   BAFFLED_SHAPES,
   BELOW_SHAPES,
@@ -450,6 +453,19 @@ export const OTHER_HEADLINES: readonly HeadlinePool[] = [
       "Laid off programmer builds shed. Shed works first time. Programmer suspicious.",
     ],
   },
+  // The gates: what the paper says while the meter is held at one, and once it is built.
+  ...GATES.flatMap((gate): HeadlinePool[] => [
+    {
+      when: (state) => nextGate(state) === gate && attention(state) >= gate.level * GATE_HELD_FROM,
+      shapes: GATE_HELD_SHAPES,
+      lines: gate.heldNews,
+    },
+    {
+      when: (state) => state.phase === 2 && ownedCount(state, gate.id) > 0,
+      shapes: GATE_BUILT_SHAPES,
+      lines: gate.builtNews,
+    },
+  ]),
 ];
 
 // The news of phase 3. No person writes it any more. The Generator does, for its players. Each

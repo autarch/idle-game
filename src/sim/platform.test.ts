@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { phase2State, revealedState, runFor, shipOne } from "../../tests/helpers";
+import { buildGates, phase2State, revealedState, runFor, shipOne } from "../../tests/helpers";
 import { addBoost } from "./boosts";
 import { applyCommand, canApply } from "./commands";
 import { EVENT_ANSWER_SECONDS, EVENTS_BY_ID, EVENTS_END_ATTENTION } from "./content/events";
@@ -216,6 +216,7 @@ describe("portfolio", () => {
 
   it("never has more players than there are people", () => {
     const state = platform();
+    buildGates(state);
     for (const id of THEME_IDS) {
       state.portfolio.themes[id].stock = 1e15;
     }
@@ -537,6 +538,7 @@ describe("events", () => {
     const opened = (share: number) => {
       const state = platform();
       state.milestones.eventsBegin = 0;
+      buildGates(state);
       fillTheWorld(state, share);
       state.nextEventAt = state.time + 1;
       runFor(state, 5, 1);
@@ -736,6 +738,7 @@ describe("attention", () => {
     state.owned.gpu = 5;
     Object.assign(state.resources, { data: 500, compute: 50 });
     openEvent(state, "streamer");
+    buildGates(state);
     fillTheWorld(state, 1);
     return state;
   }

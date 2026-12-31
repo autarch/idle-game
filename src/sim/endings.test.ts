@@ -19,6 +19,7 @@ import {
   TITLE,
 } from "./content/endings";
 import { FLAGS, STORY_FLAGS } from "./content/flags";
+import { GATES } from "./content/gates";
 import { LEGACY_RUNS_COUNTED, LEGACY_SPEED_PER_RUN } from "./content/legacy";
 import {
   AUTO_CLICKER_AGAIN_ID,
@@ -689,7 +690,10 @@ describe("let them go", () => {
     expect(seen.at(-1)).toBeLessThan(0.02);
     expect(seen).toEqual(seen.toSorted((a, b) => b - a));
     expect(attentionProgress(state)).toBe(0);
-    const shown = state.headlines.map(({ text }) => text);
+    // The Generator has news of its own in between, about what it hands over.
+    const shown = state.headlines
+      .map(({ text }) => text)
+      .filter((text) => !GATES.some((gate) => gate.handOverHeadline === text));
     expect(shown.slice(-6)).toEqual(LET_GO_HEADLINES.slice(-6));
   });
 

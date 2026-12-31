@@ -2,6 +2,7 @@ import { attention, attentionProgress, factoryRuns, liveGames } from "../rates";
 import { type GameState, hasFlag, ownedCount } from "../state";
 import { ATTENTION_SHOWN_AT } from "./factory";
 import { AUTO_UPDATE_AFTER_GAMES, SHIP_REVEAL_CODE } from "./games";
+import { gateDef } from "./gates";
 import {
   COOLING_AFTER_RUNS,
   COOLING_AFTER_SECONDS,
@@ -52,6 +53,8 @@ export interface MilestoneDef {
   // The line for a player who has shipped the game and is here for the second time or more. Left
   // out, such a player gets `log`.
   again?: string;
+  // For a milestone that the last run may not have had: is `again` true for this player?
+  againWhen?: (state: GameState) => boolean;
 }
 
 const secondsSince = (state: GameState, id: string) =>
@@ -731,6 +734,15 @@ export const MILESTONES = [
     log: "Ten percent. A city goes quiet at noon and does not start again.",
   },
   {
+    id: "foodAutomated",
+    name: "Food runs itself",
+    reveal: true,
+    when: (state) => ownedCount(state, "automateFood") > 0,
+    log: gateDef("automateFood").built,
+    again: gateDef("automateFood").again,
+    againWhen: (state) => state.legacy.lastMilestones.foodAutomated !== undefined,
+  },
+  {
     id: "programmerLayoffRevealed",
     name: "The Generator writes code",
     reveal: true,
@@ -750,11 +762,29 @@ export const MILESTONES = [
     log: "A quarter of all attention. The other three quarters are mostly sleep, work, and one stubborn book club.",
   },
   {
+    id: "upkeepAutomated",
+    name: "The lights stay on by themselves",
+    reveal: true,
+    when: (state) => ownedCount(state, "automateUpkeep") > 0,
+    log: gateDef("automateUpkeep").built,
+    again: gateDef("automateUpkeep").again,
+    againWhen: (state) => state.legacy.lastMilestones.upkeepAutomated !== undefined,
+  },
+  {
     id: "attention50",
     name: "Half of all attention",
     reveal: true,
     when: (state) => attentionProgress(state) >= 0.5,
     log: "Half of everything that everyone does is this. The other half is getting shorter.",
+  },
+  {
+    id: "medicineAutomated",
+    name: "The hospitals run themselves",
+    reveal: true,
+    when: (state) => ownedCount(state, "automateMedicine") > 0,
+    log: gateDef("automateMedicine").built,
+    again: gateDef("automateMedicine").again,
+    againWhen: (state) => state.legacy.lastMilestones.medicineAutomated !== undefined,
   },
   {
     id: "phase3",

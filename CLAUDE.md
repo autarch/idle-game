@@ -138,6 +138,24 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
   the slowest. Check also that the row "buys no rivals" in `just autoplay --experiments --phase 2`
   stays between 2% and 40% slower, and that the casual player in `tests/platform-pacing.test.ts` is
   not too fast.
+- **Gates** (`gates.ts`, `content/gates.ts`): in phase 2 the meter stops at 10%, 25%, and 50% of
+  attention until the Generator has taken a job over from people (food, upkeep, medical care). A
+  gate is a `OneOffDef` with a `level`, bought with `buyOneOff`, and it is not research: it is in
+  `ONE_OFFS` and not in `PLATFORM_RESEARCH`, so it counts for no `after(n)`. `nextGate`,
+  `playersAt`, and `gateReach` in `rates.ts` say how many players there can be, `settledPlayers`
+  cuts what the players head for to that, and `holdAtGate` takes off a lump that a bought or folded
+  studio would add. With no gate in the way all of this multiplies by exactly 1, so a studio far
+  below a gate has the very same numbers as before, and a test checks that. `gateInfo(state)` has
+  everything for the card in the attention panel. The card is on the table from a milestone that
+  comes well before the level, and each gate waits for the one before it. Only the player builds
+  one. The price is data alone: cash differs by ten times between a studio with dark patterns and
+  one without, and data does not. In the quiet ending the Generator hands the machines over as the
+  meter falls past each level (`handOver` in `systems/shutdown.ts`), worked out from the meter in
+  that tick, so nothing new is saved. Old saves get the gates they were past, with their milestones,
+  and a game whose ending was past its first stage gets none (`MIGRATIONS`). A milestone can say with
+  `againWhen` if its words for a later run are true for this player. If you change a price, run the
+  bot tests: the active player should hardly wait, and no kind of player should stand at a gate for
+  minutes.
 - **Buying many** (`purchases.ts`): `maxAffordable(state, id)` is how many of something the Buy
   max button buys and for how much. It asks the same code as the `buyRepeatable` command. The
   research and the flag are still called `bulkBuy`.

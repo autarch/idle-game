@@ -28,6 +28,7 @@ import {
   UPDATE_COST_GROWTH,
   UPDATE_COST_SHARE,
 } from "./content/games";
+import { GATES, type GateDef } from "./content/gates";
 import { LAYOFF_CASH_MULT } from "./content/generator";
 import {
   GOODWILL_BASE_TARGET,
@@ -165,6 +166,28 @@ export function attentionProgress(state: GameState): number {
   return state.phase > 2 && state.ending === null
     ? 1
     : Math.min(1, attention(state) / ATTENTION_FULL);
+}
+
+// The gate that holds the meter now, or will: the first one that is not built. There is none
+// outside phase 2. See content/gates.ts.
+export function nextGate(state: GameState): GateDef | undefined {
+  return state.phase === 2 ? GATES.find(({ id }) => ownedCount(state, id) === 0) : undefined;
+}
+
+// How many players it takes for attention() to be this much. It is attention() the other way
+// round, so the two must change together.
+export function playersAt(level: number): number {
+  const extra = WAKING_HOURS - BASE_HOURS;
+  const share =
+    (Math.sqrt(BASE_HOURS ** 2 + 4 * extra * WAKING_HOURS * level) - BASE_HOURS) / (2 * extra);
+  return HUMANS * Math.min(1, Math.max(0, share));
+}
+
+// The most players there can be while the next gate is not built. No number at all with no gate
+// left, so that nothing changes for a studio that is past them.
+export function gateReach(state: GameState): number {
+  const gate = nextGate(state);
+  return gate === undefined ? Number.POSITIVE_INFINITY : playersAt(gate.level);
 }
 
 // People who play all day do not go to work, and so they have nothing to pay with.

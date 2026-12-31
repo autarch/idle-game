@@ -11,6 +11,7 @@ import { STAFF_IDS, type StaffId, THEME_IDS, type ThemeId } from "../content/ids
 import { CLONE_GRUDGE, CLONE_STOCK_SHARE, HIT_LOST_TO_CLONE } from "../content/rivals";
 import { IDEAS_PER_SHIP } from "../content/work";
 import { derive } from "../derived";
+import { holdAtGate } from "../gates";
 import { batchLine, choiceLine, layoffLine } from "../lines";
 import { addLog } from "../log";
 import { reached } from "../milestones";
@@ -201,6 +202,8 @@ export const platformHandlers: CommandHandlers<PlatformCommand> = {
       const players = rivalBuy(state, rival);
       state.portfolio.themes[rival.theme].players += players;
       rival.held = players;
+      // Not past a gate. The ones who do not fit yet are held, and come once it is built.
+      holdAtGate(state);
       rival.status = "bought";
       rival.players = 0;
       rival.hit = null;

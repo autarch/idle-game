@@ -68,7 +68,10 @@ describe("applyOffline", () => {
     expect(state.time).toBeCloseTo(OFFLINE_MAX_SECONDS);
   });
 
-  it("stops the staff after a while, so a night away does not skip the phase", () => {
+  // A night of time away is many ticks, and takes seconds when the whole suite runs.
+  it("stops the staff after a while, so a night away does not skip the phase", {
+    timeout: BOT_TIMEOUT,
+  }, () => {
     const [short, long] = [studio(), studio()];
     applyOffline(short, OFFLINE_WORK_SECONDS);
     applyOffline(long, OFFLINE_MAX_SECONDS);

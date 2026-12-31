@@ -153,6 +153,13 @@ start running a machine that makes them.
   billion people times 16 waking hours. This is the number the whole phase is
   about. A news ticker reacts as it climbs ("Productivity down 4% worldwide.
   Economists baffled.").
+- **The gates.** People can only play so much while they still have to feed
+  themselves. The meter stops at 10%, 25%, and 50% until the Generator has taken
+  a job over from people: food, then upkeep (power, water, trucks, shops), then
+  medical care. Each has a card in the attention panel that says why the meter
+  will stop there, and it is on the table well before the meter arrives. The
+  price is Data, since the Generator has to learn the job. A player who saved up
+  never stops, and one who did not sees the meter stand still and reads why.
 - **The Generator.** Train a model on your Data to design games. It needs
   Compute. It replaces the designers, then the programmers. Laying them off is a
   choice with a goodwill cost. The Generator improves itself as Data grows,
@@ -225,6 +232,8 @@ Final choice:
   research that the first run never sees: ghost data, which shows the times of
   the last run next to this one.
 - **Let them go.** Shut the servers down. The attention meter runs back to zero.
+  As it falls past each gate, the Generator hands the machines it built there
+  over to people: they keep running, and people hold the controls again.
   The headlines show people going outside. The screen strips back to plain text,
   shows your final stats, and stops.
 

@@ -9,6 +9,7 @@ import {
   WAVE_PERIOD_MIN,
 } from "../content/themes";
 import type { Derived } from "../derived";
+import { holdAtGate } from "../gates";
 import { newReleaseName } from "../names";
 import {
   computeRate,
@@ -132,6 +133,9 @@ export const portfolioSystem: System = {
       theme.flood = share + (theme.flood - share) * floodKept;
       theme.players = settled[id] + (theme.players - settled[id]) * playersKept;
     }
+    // Players head for a number under the gate, so this does nothing in a game that was played. It
+    // is for a state that was put together by other means, so that the rule has no way around it.
+    holdAtGate(state);
 
     const players = THEME_IDS.reduce((sum, id) => sum + portfolio.themes[id].players, 0);
     gainCash(state, players * cashPerPlayer(state, derived) * dt);

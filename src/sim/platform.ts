@@ -64,6 +64,7 @@ import {
   codeRate,
   designerIdeaRate,
   factoryRuns,
+  gateReach,
   ideaParts,
   incomeRate,
   jobShare,
@@ -333,8 +334,12 @@ export function settledPlayers(state: GameState, derived = derive(state)): Recor
   }
   const share = wanted / HUMANS;
   const room = (1 + share ** CEILING_SHARPNESS) ** (-1 / CEILING_SHARPNESS);
+  // A gate that is not built holds them all below its level, however much the games could pull.
+  // The old games of the garage have a few of the players, and those count too.
+  const reach = Math.max(0, gateReach(state) - (totalPlayers(state) - portfolioPlayers(state)));
+  const held = Math.min(1, reach / (wanted * room || 1));
   for (const id of THEME_IDS) {
-    settled[id] *= room;
+    settled[id] *= room * held;
   }
   return settled;
 }

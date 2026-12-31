@@ -23,11 +23,12 @@ import {
   STRIP_STEPS,
 } from "../content/endings";
 import { HUMANS } from "../content/factory";
+import { GATES } from "../content/gates";
 import { THEME_IDS } from "../content/ids";
 import { addLog } from "../log";
-import { portfolioPlayers } from "../rates";
+import { attention, portfolioPlayers } from "../rates";
 import { sendFromAbove } from "../stack";
-import { type Ending, type EndingStage, type GameState, hasFlag } from "../state";
+import { type Ending, type EndingStage, type GameState, hasFlag, ownedCount } from "../state";
 import { fill } from "../text";
 import { addHeadline } from "./ticker";
 import type { System } from "./types";
@@ -74,16 +75,31 @@ function stopServers(state: GameState, ending: Ending, dt: number): void {
   }
 }
 
+// On the way up, the meter stopped at each gate until the Generator had taken a job over from
+// people. On the way down it gives them the controls of those machines, as the meter falls past the
+// same marks, the last one built first. The machines keep running. Nothing is kept about which
+// were handed over: it is each one whose mark the meter passed in this step.
+function handOver(state: GameState, before: number, after: number): void {
+  for (const gate of GATES.toReversed()) {
+    if (ownedCount(state, gate.id) > 0 && gate.level <= before && gate.level > after) {
+      addLog(state, gate.handOver, "story");
+      addHeadline(state, gate.handOverHeadline);
+    }
+  }
+}
+
 // People put the phone down. The attention meter is worked out from how many of them still play,
 // so it runs back to zero by itself.
 function releasePeople(state: GameState, ending: Ending): void {
   const elapsed = state.time - ending.stageAt;
   const left = HUMANS * Math.max(0, 1 - elapsed / PEOPLE_SECONDS);
   const now = portfolioPlayers(state);
+  const before = attention(state);
   for (const id of THEME_IDS) {
     const theme = state.portfolio.themes[id];
     theme.players = now > 0 ? (theme.players * Math.min(now, left)) / now : 0;
   }
+  handOver(state, before, attention(state));
   while (
     ending.step < LET_GO_HEADLINES.length &&
     elapsed >= ending.step * LET_GO_HEADLINE_SECONDS

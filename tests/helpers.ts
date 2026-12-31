@@ -1,6 +1,7 @@
 import { applyCommand } from "../src/sim/commands";
 import { CHARTER_WAIT_SECONDS } from "../src/sim/content/charters";
 import { HUMANS } from "../src/sim/content/factory";
+import { GATE_IDS } from "../src/sim/content/gates";
 import { THEME_IDS } from "../src/sim/content/ids";
 import { MILESTONES, type MilestoneId } from "../src/sim/content/milestones";
 import { FINAL_DEPTH } from "../src/sim/content/recursion";
@@ -62,14 +63,23 @@ export function runFor(
 }
 
 // For every test that lets a bot play. Such a test takes a few seconds alone, and much longer when
-// the machine is busy, so the usual limit of 5 seconds is too short.
-export const BOT_TIMEOUT = 60_000;
+// the machine is busy, so the usual limit of 5 seconds is too short. The slowest ones take a
+// minute when the whole suite runs on a machine that does other things too.
+export const BOT_TIMEOUT = 120_000;
+
+// Builds every gate of the attention meter, for a studio that is meant to be past them.
+export function buildGates(state: GameState): void {
+  for (const id of GATE_IDS) {
+    state.owned[id] = 1;
+  }
+}
 
 // The first moment of phase 3: everyone plays, cash is dead, and the Generator has not said
 // anything yet. The studio has some hardware, the news ticker, and offline progress.
 export function phase3State(seed = 1): GameState {
   const state = phase2State(seed);
   Object.assign(state.owned, { analytics: 1, gpu: 40 });
+  buildGates(state);
   Object.assign(state.flags, { newsTicker: true, offlineProgress: true, statistics: true });
   for (const id of THEME_IDS) {
     state.portfolio.themes[id].players = HUMANS / THEME_IDS.length;

@@ -4,6 +4,7 @@ import { CHARTER_WAIT_SECONDS } from "./content/charters";
 import { ENDING_STEPS_MOST, STRIP_SECONDS } from "./content/endings";
 import { EVENTS_BY_ID } from "./content/events";
 import { AUTO_UPDATE_SHARE_MAX, AUTO_UPDATE_SHARE_MIN } from "./content/games";
+import { GATES } from "./content/gates";
 import { GOODWILL_MAX } from "./content/goodwill";
 import { GREED_MAX } from "./content/greed";
 import {
@@ -63,7 +64,38 @@ export interface Migration {
   migrate: (raw: Json) => Json;
 }
 
-export const MIGRATIONS: readonly Migration[] = [];
+// Version 2 has gates on the attention meter. A studio that was past one before there were any
+// has it built, or the meter would fall back to the gate. A studio in phase 3 has them all, so
+// that the quiet ending has something to hand over. They count as built long ago: the milestone
+// is set too, so that the log does not tell of three new machines on the first tick.
+//
+// A game that is in its ending past the first stage gets none. Nothing was handed over there, and
+// a finished game must stay as it was.
+function buildPassedGates(raw: Json): Json {
+  const stats = isObject(raw.stats) ? raw.stats : {};
+  const most = typeof stats.mostAttention === "number" ? stats.mostAttention : 0;
+  const phase = typeof raw.phase === "number" ? raw.phase : 1;
+  if (isObject(raw.ending) && raw.ending.stage !== "servers") {
+    return raw;
+  }
+  const owned: Json = isObject(raw.owned) ? raw.owned : {};
+  const milestones: Json = isObject(raw.milestones) ? raw.milestones : {};
+  const playedAt: Json = isObject(raw.playedAt) ? raw.playedAt : {};
+  // The best guess at when: the end of phase 2 for a studio that is past it, and now for the rest.
+  const at = typeof milestones.phase3 === "number" ? milestones.phase3 : raw.time;
+  for (const { id, level, milestone } of GATES) {
+    if (phase > 2 || (phase === 2 && most >= level)) {
+      owned[id] = 1;
+      milestones[milestone] ??= typeof at === "number" ? at : 0;
+      if (typeof playedAt.phase3 === "number") {
+        playedAt[milestone] ??= playedAt.phase3;
+      }
+    }
+  }
+  return { ...raw, owned, milestones, playedAt };
+}
+
+export const MIGRATIONS: readonly Migration[] = [{ from: 1, migrate: buildPassedGates }];
 
 function isObject(value: unknown): value is Json {
   return typeof value === "object" && value !== null && !Array.isArray(value);

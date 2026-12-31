@@ -3,6 +3,7 @@ import { ONE_OFFS } from "../../sim/content";
 import { EVENT_ANSWER_SECONDS, EVENTS } from "../../sim/content/events";
 import { HUMANS } from "../../sim/content/factory";
 import type { FlagId } from "../../sim/content/flags";
+import { GATES } from "../../sim/content/gates";
 import { DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS } from "../../sim/content/ids";
 import { MILESTONES } from "../../sim/content/milestones";
 import { PLATFORM_RESEARCH } from "../../sim/content/platform";
@@ -10,8 +11,9 @@ import { NOTIFICATION_LINES } from "../../sim/content/platformDarkPatterns";
 import { EXPANSIONS, FINAL_DEPTH, RECURSION_RESEARCH } from "../../sim/content/recursion";
 import { RESEARCH } from "../../sim/content/research";
 import type { OneOffDef } from "../../sim/content/types";
+import { gateInfo } from "../../sim/gates";
 import { designRate } from "../../sim/platform";
-import { attention, nextGameCode } from "../../sim/rates";
+import { nextGameCode, playersAt, totalPlayers } from "../../sim/rates";
 import { type EndingStage, type GameState, takeId } from "../../sim/state";
 import { STEP, tick } from "../../sim/tick";
 
@@ -20,13 +22,20 @@ import { STEP, tick } from "../../sim/tick";
 
 type MilestoneName = (typeof MILESTONES)[number]["id"];
 
+// These say that something was built, so a jump that only opens the page must leave them alone.
+const BUILT: ReadonlySet<string> = new Set<MilestoneName>([
+  "foodAutomated",
+  "upkeepAutomated",
+  "medicineAutomated",
+]);
+
 // The table is in the order of the game, so everything before `end` has been seen by then.
 function reveal(state: GameState, end: MilestoneName): void {
   for (const milestone of MILESTONES) {
     if (milestone.id === end) {
       return;
     }
-    if ("reveal" in milestone) {
+    if ("reveal" in milestone && !BUILT.has(milestone.id)) {
       state.milestones[milestone.id] ??= state.time;
     }
   }
@@ -103,18 +112,52 @@ export function revealPhase2(state: GameState): void {
 // long, unless there is enough of it.
 export function setAttention(state: GameState, share: number): void {
   revealPhase2(state);
+  // The sim would pull the players back below a gate that is not built.
+  for (const { id, level } of GATES) {
+    if (level < share) {
+      state.owned[id] = 1;
+    }
+  }
   const themes = Object.values(state.portfolio.themes);
   for (const theme of themes) {
     theme.players = Math.max(theme.players, 1);
   }
   for (let i = 0; i < 8; i++) {
-    const factor = share / attention(state);
+    const factor = playersAt(share) / totalPlayers(state);
     for (const theme of themes) {
       const players = Math.min(HUMANS / themes.length, theme.players * factor);
       theme.stock *= players / theme.players;
       theme.players = players;
     }
   }
+}
+
+// The meter stands at the first gate that is not built, with half of what the gate costs.
+export function holdAtNextGate(state: GameState): void {
+  revealPhase2(state);
+  const gate = gateInfo(state).next?.def;
+  if (gate === undefined) {
+    return;
+  }
+  state.owned.generator = 1;
+  setAttention(state, gate.level * 0.995);
+  // Enough games that they would go past it, and some to spare, since old games fade.
+  const themes = Object.values(state.portfolio.themes);
+  for (const theme of themes) {
+    theme.stock = Math.max(theme.stock, 1);
+  }
+  for (let doublings = 0; doublings < 60 && !gateInfo(state).pushing; doublings++) {
+    for (const theme of themes) {
+      theme.stock *= 2;
+    }
+  }
+  for (const theme of themes) {
+    theme.stock *= 4;
+  }
+  for (const [resource, amount] of Object.entries(gate.cost)) {
+    state.resources[resource as keyof GameState["resources"]] = amount / 2;
+  }
+  tick(state, STEP);
 }
 
 // Most research waits until enough of what comes before it is done.

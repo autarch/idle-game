@@ -7,6 +7,9 @@ export const BASE_HOURS = 1;
 // Phase 2 ends at this share, and the meter says 100%. The people who are left do not need to be won
 // one by one, which would take forever and be no fun.
 export const ATTENTION_FULL = 0.95;
+// The meter counts as held at a gate from this share of the gate's level. Players only ever come
+// close to it, and never quite get there.
+export const GATE_HELD_FROM = 0.97;
 // Players move toward where they are heading as fast as they come and go. On top of that, the more
 // people play, the faster the others follow, since nobody is left to do anything else with. Without
 // this, the last tenth of the people would take half an hour.

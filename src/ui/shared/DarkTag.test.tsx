@@ -2,6 +2,7 @@ import { renderToString } from "preact-render-to-string";
 import { describe, expect, it } from "vitest";
 import { phase2State } from "../../../tests/helpers";
 import { ONE_OFFS } from "../../sim/content";
+import { GATE_IDS } from "../../sim/content/gates";
 import { DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS, PLEDGE_ID } from "../../sim/content/ids";
 import type { OneOffDef } from "../../sim/content/types";
 import { derive } from "../../sim/derived";
@@ -50,7 +51,8 @@ describe("the mark on dark patterns", () => {
     const seen: string[] = [];
     for (const def of ONE_OFFS) {
       const state = ownAllBut(def.id, PLEDGE_ID);
-      if (def.id === PLEDGE_ID || !def.visibleWhen(state)) {
+      // A gate is bought next to the meter and not in this list.
+      if (def.id === PLEDGE_ID || GATE_IDS.includes(def.id) || !def.visibleWhen(state)) {
         continue;
       }
       const list = drawResearch(state).split("<details")[0] ?? "";

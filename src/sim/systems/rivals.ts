@@ -9,6 +9,7 @@ import {
   RIVAL_MIN_PLAYERS,
   RIVAL_STYLES,
 } from "../content/rivals";
+import { holdAtGate } from "../gates";
 import { addLog } from "../log";
 import { reached } from "../milestones";
 import { newPersonName, newRivalHitName, newRivalName } from "../names";
@@ -55,6 +56,7 @@ function runRival(state: GameState, rival: Rival, dt: number): void {
   if (own > rival.players * OUTGROWN_AT) {
     const { themes } = state.portfolio;
     themes[rival.theme].players += rival.players * FOLDED_PLAYERS_KEPT;
+    holdAtGate(state);
     rival.players = 0;
     rival.status = "folded";
     rival.hit = null;

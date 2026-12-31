@@ -1,4 +1,5 @@
 import { CODERS } from "./coders";
+import { GATES } from "./gates";
 import { MACHINES } from "./generator";
 import { PLATFORM_RESEARCH } from "./platform";
 import { EXPANSIONS, RECURSION_RESEARCH } from "./recursion";
@@ -10,6 +11,7 @@ import type { OneOffDef, RepeatableDef } from "./types";
 export const ONE_OFFS: readonly OneOffDef[] = [
   ...RESEARCH,
   ...PLATFORM_RESEARCH,
+  ...GATES,
   ...RECURSION_RESEARCH,
   ...EXPANSIONS,
 ];

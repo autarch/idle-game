@@ -10,7 +10,8 @@ export function recordMilestones(state: GameState): void {
     if (state.milestones[milestone.id] === undefined && milestone.when(state)) {
       state.milestones[milestone.id] = state.time;
       state.playedAt[milestone.id] = timePlayed(state);
-      const line = state.legacy.runs > 0 ? (milestone.again ?? milestone.log) : milestone.log;
+      const again = state.legacy.runs > 0 && (milestone.againWhen?.(state) ?? true);
+      const line = again ? (milestone.again ?? milestone.log) : milestone.log;
       if (line !== undefined) {
         addLog(state, line, "story");
       }

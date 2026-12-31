@@ -1,5 +1,6 @@
 import { useRef } from "preact/hooks";
 import { WAKING_HOURS } from "../../sim/content/factory";
+import { gateInfo } from "../../sim/gates";
 import { attention, attentionProgress } from "../../sim/rates";
 import { type GameState, hasFlag } from "../../sim/state";
 import { formatClock, formatShare } from "../format";
@@ -8,6 +9,7 @@ import { NewTag } from "../shared/NewTag";
 import { trendText } from "../trend";
 import type { PanelProps } from "../types";
 import { decades, FIRST_BOX_FROM } from "./decades";
+import { GateSlot, runsText } from "./Gates";
 
 const SAMPLE_SECONDS = 2;
 const COMPARE_SECONDS = 60;
@@ -70,7 +72,8 @@ function growthText(growth: number | null): string {
 // The same words as below the boxes.
 const tickText = (share: number) => `${Number((share * 100).toPrecision(1))}%`;
 
-export function AttentionPanel({ state, studioHistory }: PanelProps) {
+export function AttentionPanel(props: PanelProps) {
+  const { state, studioHistory, derived } = props;
   const share = attention(state);
   const progress = attentionProgress(state);
   const growth = useGrowth(state, share);
@@ -80,8 +83,16 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
   // In phase 3 it is all of it, until the player lets them go. Then it is a real number again.
   const over = state.phase > 2 && state.ending === null;
   const letGo = state.ending !== null;
-  // Where the next box ends is the thing to wait for, and it is never very far away.
-  const next = boxes[current];
+  const gates = gateInfo(state, derived);
+  const gate = gates.next?.def;
+  // The boxes go by the progress to the end of the phase, and so does the mark.
+  const gateAt = gate === undefined ? Number.POSITIVE_INFINITY : gates.mark;
+  const gateLabel = `${Math.round(gates.level * 100)}%`;
+  // Where the next box ends is the thing to wait for, and it is never very far away. A gate can be
+  // closer than that, and the meter does not get past it.
+  const box = boxes[current];
+  const next =
+    box !== undefined && gateAt < box.top ? { top: gateAt, label: `stops at ${gateLabel}` } : box;
   const wait =
     next !== undefined && growth !== null && growth > 1.005 && progress > 0
       ? (Math.log(next.top / progress) / Math.log(growth)) * COMPARE_SECONDS
@@ -89,6 +100,28 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
   // It goes by the most there ever was, so that it does not keep changing size around the limit.
   const small = !over && Math.max(share, state.stats.mostAttention) < LARGE_FROM;
   const reach = over ? "all" : current;
+  // From here on the panel has its full size, so the room for the gates comes with that change and
+  // not with one of its own. Then nothing on the page moves when an offer comes or goes.
+  const showGates = state.phase === 2 && (!small || gates.next?.offered === true);
+  const gateBox = decades(gateAt).findIndex(({ fill }) => fill < 1);
+  const gateFill = decades(gateAt)[gateBox]?.fill ?? 0;
+  const runs = runsText(gates);
+  const note = (): string => {
+    if (over) {
+      return "complete";
+    }
+    if (gates.held && gate !== undefined) {
+      return `held at ${gateLabel} ${gate.held}`;
+    }
+    if (next !== undefined && wait !== null) {
+      return `${next.label} in ${formatClock(wait)}`;
+    }
+    if (letGo) {
+      return share > 0 ? "they are putting it down" : "all of it given back";
+    }
+    // The games want to go past the gate, so how fast it goes right now is not what matters.
+    return gates.pushing && showGates ? `will stop at ${gateLabel}` : growthText(growth);
+  };
   const past = studioHistory.whole("attention");
   const meter = (
     <>
@@ -98,20 +131,13 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
           <NewTag state={state} since="attentionRevealed" />
         </h2>
         <p class="attention-share">{over ? "100%" : formatShare(share)}</p>
-        <p class="heading-note">
-          {over
-            ? "complete"
-            : next !== undefined && wait !== null
-              ? `${next.label} in ${formatClock(wait)}`
-              : letGo
-                ? share > 0
-                  ? "they are putting it down"
-                  : "all of it given back"
-                : growthText(growth)}
-        </p>
+        <p class="heading-note">{note()}</p>
         <p class="attention-text">
           {over ? (
-            "Of everything anyone does while awake. There is no more of it."
+            <>
+              Of everything anyone does while awake. There is no more of it.
+              {runs !== null && <span class="muted"> {runs}</span>}
+            </>
           ) : small ? (
             <>
               {dailyTime(share)} a day from everyone. <span class="muted">{remark}</span>
@@ -133,7 +159,11 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(progress * 100)}
-        aria-valuetext={formatShare(share)}
+        aria-valuetext={
+          showGates && gate !== undefined
+            ? `${formatShare(share)}. It stops at ${gateLabel} for now.`
+            : formatShare(share)
+        }
       >
         {boxes.map(({ label, fill }, index) => (
           <div
@@ -143,6 +173,13 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
             <span class="decade-bar">
               <span style={{ transform: `scaleX(${fill})` }} />
             </span>
+            {showGates && index === gateBox && (
+              <span
+                class="gate-mark"
+                style={{ left: `${gateFill * 100}%` }}
+                title={`The meter stops here, at ${gateLabel}, ${gate?.held}.`}
+              />
+            )}
             <span class="decade-label">{label}</span>
           </div>
         ))}
@@ -152,7 +189,9 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
   // There is nothing to show before the first box, or after a reload in phase 3.
   const hasChart = hasFlag(state, "graphs") && past.length > 1;
   return (
-    <section class={`panel attention-panel reach-${reach} ${small ? "attention-small" : ""}`}>
+    <section
+      class={`panel attention-panel reach-${reach} ${small ? "attention-small" : ""} ${showGates ? "has-gates" : ""}`}
+    >
       {hasChart ? (
         <div class="attention-split">
           <div>{meter}</div>
@@ -166,8 +205,9 @@ export function AttentionPanel({ state, studioHistory }: PanelProps) {
           />
         </div>
       ) : (
-        meter
+        <div>{meter}</div>
       )}
+      {showGates && <GateSlot info={gates} {...props} />}
     </section>
   );
 }
