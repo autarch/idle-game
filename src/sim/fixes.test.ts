@@ -302,6 +302,7 @@ describe("achievements", () => {
         players: 0,
         status: "folded",
         hit: null,
+        held: 0,
       },
     ];
     expect(achievement("lastOneStanding").when(state)).toBe(true);

@@ -323,7 +323,7 @@ describe("App in phase 2", () => {
   it("puts the rivals that are gone in one line, and still says something without any left", () => {
     const state = withFactory();
     state.milestones.rivalsRevealed = state.time;
-    const rival = { boss: "", style: "", theme: "cats", players: 0, hit: null } as const;
+    const rival = { boss: "", style: "", theme: "cats", players: 0, hit: null, held: 0 } as const;
     state.rivals = [
       { ...rival, id: 901, name: "First Studio", status: "bought" },
       { ...rival, id: 902, name: "Second Studio", status: "folded" },

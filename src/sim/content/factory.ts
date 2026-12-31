@@ -52,7 +52,9 @@ export const DATA_EXPONENT = 0.6;
 export const RIVAL_CASH_PER_PLAYER = 0.02;
 // Small studios that sell in the store have this many players for each one of the player's.
 export const SMALL_STUDIO_PLAYERS = 0.5;
-export const WORK_MULT_PER_BOUGHT_RIVAL = 1.18;
+// The people of a bought studio also work for the player. This is what a buy is still worth late
+// in phase 2, when the players who came over are few next to the player's own.
+export const WORK_MULT_PER_BOUGHT_RIVAL = 1.1;
 
 // Seconds between two looks at the books by the automatic hires and purchases.
 export const AUTOMATION_SECONDS = 2;

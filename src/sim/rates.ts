@@ -348,6 +348,22 @@ export function studioChurn(state: GameState, derived = derive(state)): number {
   );
 }
 
+// How well the studio holds players right now, next to a plain one with the same research and the
+// same hype: 3 stars, goodwill in the middle, the greed slider at GREED_REFERENCE, no bugs, and no
+// boosts. 1 is as well as that. The games of a bought studio go by this, so what the player does
+// to their own players they also do to the ones who came over.
+//
+// The plain studio puts up with as much greed as this one does now. So goodwill counts here for
+// the players it brings and not for the greed it forgives, and a studio that is hated and not
+// greedy holds bought players a little better than it should. That is a few percent.
+export function studioHealth(state: GameState, derived = derive(state)): number {
+  const plainGreed = greedEffects(GREED_REFERENCE, greedTolerance(state, derived)).churnMult;
+  const stays =
+    plainGreed / (greedNow(state, derived).churnMult * (1 + BUG_CHURN * bugHarm(state)));
+  const liked = goodwillPlayersMult(state) / goodwillPlayersMult(state, GOODWILL_MAX / 2);
+  return ratingPlayersMult(state.portfolio.rating) * liked * boostMult(state, "players") * stays;
+}
+
 // How many fewer of a game's players leave because of its regulars. 1 is a game with none.
 export const keptChurnMult = (game: Pick<Game, "kept">): number => 1 - KEPT_CHURN_CUT * game.kept;
 

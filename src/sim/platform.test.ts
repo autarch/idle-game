@@ -1,19 +1,22 @@
 import { describe, expect, it } from "vitest";
 import { phase2State, revealedState, runFor, shipOne } from "../../tests/helpers";
+import { addBoost } from "./boosts";
 import { applyCommand, canApply } from "./commands";
 import { EVENT_ANSWER_SECONDS, EVENTS_BY_ID, EVENTS_END_ATTENTION } from "./content/events";
 import { BATCH_MIN_LINES, HUMANS, WAKING_HOURS } from "./content/factory";
 import { COOLING_AFTER_RUNS, LAYOFF_CASH_MULT, LAYOFF_DATA_MULT } from "./content/generator";
+import { GREED_MAX, GREED_REFERENCE } from "./content/greed";
 import { HEADLINES_KEPT } from "./content/headlines";
 import { THEME_IDS, type ThemeId } from "./content/ids";
 import { PLATFORM_RESEARCH } from "./content/platform";
 import { ENERGY_CLICK_MULT, ENERGY_MAX, NOTIFICATIONS_MAX } from "./content/platformDarkPatterns";
-import { OUTGROWN_AT } from "./content/rivals";
+import { BOUGHT_PLAYERS_KEPT, OUTGROWN_AT } from "./content/rivals";
 import { FORECAST_SECONDS } from "./content/themes";
 import { derive } from "./derived";
 import { bestGreed } from "./greed";
 import { applyOffline } from "./offline";
 import {
+  boughtPlayers,
   cloneCost,
   computeRate,
   dataRate,
@@ -24,10 +27,12 @@ import {
   platformIncome,
   pullPerLine,
   releaseRate,
+  rivalBuy,
   rivalMult,
   rivalPrice,
   settledPlayers,
   targetedThemes,
+  themeAppeal,
   themeDemand,
   themeForecast,
   trendMult,
@@ -42,6 +47,7 @@ import {
   goodwillTarget,
   hoursPerPlayer,
   portfolioPlayers,
+  studioHealth,
   studioRates,
   totalPlayers,
 } from "./rates";
@@ -326,7 +332,7 @@ describe("rivals", () => {
     expect(rival.hit).toBeNull();
   });
 
-  it("buys one, for work and players", () => {
+  it("buys one, for its people, its players, and the games that hold them", () => {
     const { state, rival } = withRivals();
     delete state.milestones.rivalSalesRevealed;
     state.resources.cash = rivalPrice(rival) + 1;
@@ -334,11 +340,149 @@ describe("rivals", () => {
     state.milestones.rivalSalesRevealed = 0;
     const { code } = studioRates(state);
     const players = totalPlayers(state);
+    const more = rivalBuy(state, rival);
+    expect(more).toBeCloseTo(rival.players * BOUGHT_PLAYERS_KEPT);
     expect(applyCommand(state, { type: "buyRival", id: rival.id })).toBe(true);
-    expect(rival).toMatchObject({ status: "bought", players: 0, hit: null });
+    expect(rival).toMatchObject({ status: "bought", players: 0, hit: null, held: more });
+    expect(totalPlayers(state)).toBeCloseTo(players + more);
     expect(studioRates(state).code).toBeGreaterThan(code);
-    expect(totalPlayers(state)).toBeGreaterThan(players);
     expect(canApply(state, { type: "buyRival", id: rival.id })).toBe(false);
+  });
+
+  const settledInAll = (state: GameState) =>
+    Object.values(settledPlayers(state)).reduce((sum, here) => sum + here, 0);
+
+  // Without the games, the players of a bought studio were gone within a minute or two: the
+  // studio was heading for no more players than before.
+  it("heads for as many more players as came over, and the games do not get old", () => {
+    const { state, rival } = withRivals();
+    // A rival that was left alone for an hour is far bigger than the studio.
+    rival.players = totalPlayers(state) * 20;
+    state.resources.cash = rivalPrice(rival);
+    const before = settledInAll(state);
+    const more = rivalBuy(state, rival);
+    applyCommand(state, { type: "buyRival", id: rival.id });
+    // In a plain studio and a plain market it is all of them. The fashion of the moment does to
+    // these games what it does to the player's own, and so does how the studio is doing.
+    const plain = more * themeAppeal(state, rival.theme) * studioHealth(state);
+    expect(settledInAll(state) - before).toBeGreaterThan(plain * 0.99);
+    expect(settledInAll(state) - before).toBeLessThan(plain * 1.5);
+    expect(boughtPlayers(state, rival.theme)).toBe(more);
+    runFor(state, 600, 1);
+    expect(boughtPlayers(state, rival.theme)).toBe(more);
+    expect(deserialize(serialize(state, 0)).state.rivals).toEqual(state.rivals);
+  });
+
+  it("does to the players of a bought studio what it does to its own", () => {
+    const { state, rival } = withRivals();
+    state.resources.cash = rivalPrice(rival);
+    state.greed = GREED_REFERENCE;
+    applyCommand(state, { type: "buyRival", id: rival.id });
+    const bought = (changed: GameState) =>
+      boughtPlayers(changed, rival.theme) * studioHealth(changed);
+    const worse: readonly ((changed: GameState) => void)[] = [
+      (changed) => {
+        changed.greed = GREED_MAX;
+      },
+      (changed) => {
+        changed.resources.bugs = (changed.resources.bugs + 1000) * 100;
+      },
+      (changed) => {
+        changed.resources.goodwill = 0;
+      },
+      (changed) => {
+        changed.portfolio.rating = 1;
+      },
+    ];
+    for (const change of worse) {
+      const changed = structuredClone(state);
+      change(changed);
+      expect(bought(changed)).toBeLessThan(bought(state));
+      expect(settledInAll(changed)).toBeLessThan(settledInAll(state));
+    }
+    const boosted = structuredClone(state);
+    addBoost(boosted, "A", "players", 1.7, 300);
+    expect(bought(boosted)).toBeCloseTo(bought(state) * 1.7);
+    // Hype and research brought the studio's own players, not these.
+    const hyped = structuredClone(state);
+    hyped.resources.hype += 10_000;
+    expect(bought(hyped)).toBeCloseTo(bought(state));
+  });
+
+  // The studio once got games sized to how it was doing at the moment of the buy. Then a minute
+  // of bugs, or of anything else that looks bad, was worth twice the games for good.
+  it("brings the same players however the studio looks in the moment of the buy", () => {
+    const { state, rival } = withRivals();
+    const looks: readonly ((looked: GameState) => void)[] = [
+      (looked) => {
+        looked.greed = 0;
+      },
+      (looked) => {
+        looked.greed = GREED_MAX;
+      },
+      (looked) => {
+        looked.crunch = !looked.crunch;
+      },
+      (looked) => {
+        addBoost(looked, "A", "players", 1.7, 300);
+      },
+      (looked) => {
+        looked.allocation = { newGames: 0, liveOps: 100, engine: 0, bugFixing: 0 };
+      },
+      (looked) => {
+        for (const id of THEME_IDS) {
+          looked.portfolio.themes[id].target = id === rival.theme;
+        }
+      },
+      (looked) => {
+        looked.resources.bugs = (looked.resources.bugs + 1000) * 100;
+      },
+      (looked) => {
+        Object.assign(looked.resources, { hype: 0, goodwill: 0 });
+      },
+      (looked) => {
+        looked.portfolio.rating = 1;
+      },
+    ];
+    for (const look of looks) {
+      const looked = structuredClone(state);
+      look(looked);
+      const [same] = looked.rivals;
+      expect(same && rivalBuy(looked, same)).toBe(rivalBuy(state, rival));
+      // And once things are as they were again, the studio heads for what it would have.
+      const [first, second] = [structuredClone(state), looked];
+      for (const [bought, id] of [
+        [first, rival.id],
+        [second, rival.id],
+      ] as const) {
+        bought.resources.cash = 1e15;
+        applyCommand(bought, { type: "buyRival", id });
+      }
+      expect(second.rivals[0]?.held).toBe(first.rivals[0]?.held);
+    }
+  });
+
+  it("brings no more players than there are people left", () => {
+    const { state, rival } = withRivals();
+    fillTheWorld(state, 0.9);
+    rival.players = HUMANS;
+    expect(rival.players * BOUGHT_PLAYERS_KEPT).toBeGreaterThan(HUMANS - totalPlayers(state));
+    expect(rivalBuy(state, rival)).toBeCloseTo(HUMANS - totalPlayers(state));
+    state.resources.cash = rivalPrice(rival);
+    applyCommand(state, { type: "buyRival", id: rival.id });
+    expect(totalPlayers(state)).toBeLessThanOrEqual(HUMANS);
+  });
+
+  it("loads a studio that was bought before its games came along", () => {
+    const { state, rival } = withRivals();
+    state.resources.cash = rivalPrice(rival);
+    applyCommand(state, { type: "buyRival", id: rival.id });
+    const old = JSON.parse(serialize(state, 0));
+    delete old.state.rivals[0].held;
+    old.state.rivals[1].held = null;
+    const loaded = deserialize(JSON.stringify(old)).state;
+    expect(loaded.rivals.map(({ held }) => held)).toEqual([0, 0, 0]);
+    expect(Number.isFinite(settledInAll(loaded))).toBe(true);
   });
 
   it("closes one that the studio has outgrown", () => {

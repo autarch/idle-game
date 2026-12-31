@@ -242,7 +242,11 @@ export const FOLDED_PLAYERS_KEPT = 0.5;
 
 // Buying a rival costs what they would sell in this many seconds, before the store takes a cut.
 export const RIVAL_PRICE_SECONDS = 120;
-export const BOUGHT_PLAYERS_KEPT = 0.8;
+// The share of a bought rival's players who come over. They stay, since the games they play come
+// with them and the people who made those games keep them going. See rivalBuy(). It is well
+// under 1 because they stay: with most of them, a slow player whose rivals are far bigger than
+// they are is through phase 2 much too early.
+export const BOUGHT_PLAYERS_KEPT = 0.4;
 
 // A clone costs this many seconds of the studio's own income, and brings as much pull as this share
 // of the whole portfolio.

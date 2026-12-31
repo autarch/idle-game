@@ -17,7 +17,7 @@ import {
   RIVAL_CASH_PER_PLAYER,
   STOCK_PER_LINE,
 } from "./content/factory";
-import { PLAYERS_PER_SECOND, PLAYERS_PER_STAR } from "./content/games";
+import { PLAYERS_PER_SECOND } from "./content/games";
 import {
   LAYOFF_COMPUTE_MULT,
   LAYOFF_DATA_MULT,
@@ -37,6 +37,7 @@ import {
   RECURSION_COMPUTE,
 } from "./content/recursion";
 import {
+  BOUGHT_PLAYERS_KEPT,
   CLONE_INCOME_SECONDS,
   HIT_PULL,
   RIVAL_HARM,
@@ -68,9 +69,11 @@ import {
   jobShare,
   portfolioPlayers,
   ratingParts,
+  ratingPlayersMult,
   referenceIncome,
   storeRate,
   studioChurn,
+  studioHealth,
   studioPlayersMult,
   totalPlayers,
 } from "./rates";
@@ -313,14 +316,19 @@ export function updatesShippedTotal(state: GameState): number {
 // How many players each theme is heading for. There are only so many people, so when all the themes
 // together ask for more than that, each gets less.
 export function settledPlayers(state: GameState, derived = derive(state)): Record<ThemeId, number> {
-  const ratingMult = 1 + (state.portfolio.rating - 3) * PLAYERS_PER_STAR;
   const perPull =
-    (PLAYERS_PER_SECOND * ratingMult * studioPlayersMult(state, derived)) /
+    (PLAYERS_PER_SECOND *
+      ratingPlayersMult(state.portfolio.rating) *
+      studioPlayersMult(state, derived)) /
     studioChurn(state, derived);
   const settled = {} as Record<ThemeId, number>;
   let wanted = 0;
+  // The games of bought studios hold their own players. Research and hype did not bring those,
+  // so they do not count twice, and the stars, the greed, the bugs, and the name of the studio do.
+  const health = studioHealth(state, derived);
   for (const id of THEME_IDS) {
-    settled[id] = perPull * state.portfolio.themes[id].stock * themeAppeal(state, id);
+    const own = perPull * state.portfolio.themes[id].stock;
+    settled[id] = (own + boughtPlayers(state, id) * health) * themeAppeal(state, id);
     wanted += settled[id];
   }
   const share = wanted / HUMANS;
@@ -474,6 +482,31 @@ export function rivalStyle(rival: Rival): RivalStyle {
 
 export function rivalPrice(rival: Rival): number {
   return Math.ceil(rival.players * RIVAL_CASH_PER_PLAYER * RIVAL_PRICE_SECONDS);
+}
+
+// The players that the games of bought studios hold in this theme, in a plain studio.
+export function boughtPlayers(state: GameState, theme: ThemeId): number {
+  let players = 0;
+  for (const rival of state.rivals) {
+    if (rival.status === "bought" && rival.theme === theme) {
+      players += rival.held;
+    }
+  }
+  return players;
+}
+
+// The players who come over when this rival is bought. Their games come with them, and the people
+// who made those games keep them going, so the players stay (rival.held, settledPlayers). Without
+// the games they have nothing to stay for, and they are gone within a minute or two.
+//
+// This must not depend on how the studio is doing at the moment of the buy. It once did: the
+// games were sized to hold these players in the studio as it was, so a studio that let its bugs
+// pile up for a minute first got twice the games, for good.
+export function rivalBuy(state: GameState, rival: Rival): number {
+  // Each rival can grow to all the people the player does not have, so three of them can add up
+  // to more people than there are.
+  const free = Math.max(0, HUMANS - totalPlayers(state));
+  return Math.min(rival.players * BOUGHT_PLAYERS_KEPT, free);
 }
 
 export function cloneCost(state: GameState, derived = derive(state)): number {

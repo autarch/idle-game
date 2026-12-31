@@ -166,6 +166,9 @@ export interface Rival {
   status: RivalStatus;
   // A game of theirs that everyone is playing right now.
   hit: { name: string; until: number } | null;
+  // Only for one that was bought: the players who came over with their games. Their people keep
+  // those games going, so in a plain studio this many stay for good. See settledPlayers().
+  held: number;
 }
 
 export type BoostStat = "players" | "cash" | "work" | "compute";

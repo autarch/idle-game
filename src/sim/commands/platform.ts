@@ -8,12 +8,7 @@ import {
   STOCK_PER_BATCH_MULT,
 } from "../content/factory";
 import { STAFF_IDS, type StaffId, THEME_IDS, type ThemeId } from "../content/ids";
-import {
-  BOUGHT_PLAYERS_KEPT,
-  CLONE_GRUDGE,
-  CLONE_STOCK_SHARE,
-  HIT_LOST_TO_CLONE,
-} from "../content/rivals";
+import { CLONE_GRUDGE, CLONE_STOCK_SHARE, HIT_LOST_TO_CLONE } from "../content/rivals";
 import { IDEAS_PER_SHIP } from "../content/work";
 import { derive } from "../derived";
 import { batchLine, choiceLine, layoffLine } from "../lines";
@@ -26,6 +21,7 @@ import {
   hiringFocusUnlocked,
   layoffFor,
   pullPerLine,
+  rivalBuy,
   rivalPrice,
   rivalStyle,
   secondsOfIncome,
@@ -202,7 +198,9 @@ export const platformHandlers: CommandHandlers<PlatformCommand> = {
         return;
       }
       pay(state, { cash: rivalPrice(rival) });
-      state.portfolio.themes[rival.theme].players += rival.players * BOUGHT_PLAYERS_KEPT;
+      const players = rivalBuy(state, rival);
+      state.portfolio.themes[rival.theme].players += players;
+      rival.held = players;
       rival.status = "bought";
       rival.players = 0;
       rival.hit = null;

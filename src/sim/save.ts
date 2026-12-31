@@ -239,6 +239,7 @@ const BLANK_RIVAL: Rival = {
   players: 0,
   status: "folded",
   hit: null,
+  held: 0,
 };
 const BLANK_BOOST: Boost = { id: 0, label: "", stat: "players", mult: 1, until: 0 };
 const BLANK_EVENT: OpenEvent = { id: 0, event: "", openedAt: 0, answerBy: 0 };
@@ -304,7 +305,7 @@ function repairLimits(state: GameState): void {
     limit(game, ["players", "size", "updates"], 0);
   }
   for (const rival of state.rivals) {
-    limit(rival, ["players"], 0);
+    limit(rival, ["players", "held"], 0);
   }
   limit(portfolio, ["rating"], 1, 5);
   limit(portfolio, ["lines", "engine", "updates"], 0);

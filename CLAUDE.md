@@ -123,6 +123,21 @@ ways to answer pitches have a table of their own, `--experiments --phase 2 --pit
     from `newGenreThemes`, the themes with the fewest games, and never from the theme targets. A
     test in `pitches.test.ts` flicks every switch and expects the same offer. A new input needs
     a look, and a new switch needs a line in that test.
+- **Rivals** (`systems/rivals.ts`, `platform.ts`, `content/rivals.ts`): three studios that take
+  demand in one theme each (`rivalMult`) and grow until they are bought or outgrown. A bought one
+  brings a share of its players (`BOUGHT_PLAYERS_KEPT`, `rivalBuy`) and the games that hold them.
+  Those players are `rival.held`, and `settledPlayers` adds them to the theme for good, times
+  `studioHealth`: how well the studio holds players next to a plain one, by its stars, greed, bugs,
+  goodwill, and boosts. Hype and the research that brings players do not count for them. Without the
+  games the players leave within a minute or two. What is kept at the buy must not depend on how the
+  studio is doing in that moment, or a minute of bugs before the buy pays for good, and a test
+  checks that. Its people also make all work faster (`WORK_MULT_PER_BOUGHT_RIVAL`). The players
+  count most early and for a slow player, whose rivals are far bigger than they are, and the work
+  counts most at the end. If you change these numbers, check that waiting does not pay: a buy some
+  minutes later must be no faster, a buy when the meter is at 5% clearly slower, and never buying
+  the slowest. Check also that the row "buys no rivals" in `just autoplay --experiments --phase 2`
+  stays between 2% and 40% slower, and that the casual player in `tests/platform-pacing.test.ts` is
+  not too fast.
 - **Buying many** (`purchases.ts`): `maxAffordable(state, id)` is how many of something the Buy
   max button buys and for how much. It asks the same code as the `buyRepeatable` command. The
   research and the flag are still called `bulkBuy`.

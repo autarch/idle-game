@@ -38,6 +38,7 @@ function addRivals(state: GameState): void {
       players: Math.max(RIVAL_MIN_PLAYERS, own * size),
       status: "open",
       hit: null,
+      held: 0,
     };
     state.rivals.push(rival);
     addLog(state, fill(lines.arrive, words(rival)));

@@ -1,3 +1,4 @@
+import { BOUGHT_PLAYERS_KEPT } from "../../sim/content/rivals";
 import { THEMES } from "../../sim/content/themes";
 import { reached } from "../../sim/milestones";
 import { cloneCost, openRivals, rivalPrice, rivalStyle } from "../../sim/platform";
@@ -10,8 +11,10 @@ import { Sparkline } from "../shared/Sparkline";
 import { changeText, spanText, trendText } from "../trend";
 import type { PanelProps } from "../types";
 
+const BOUGHT_SHARE = `${Math.round(BOUGHT_PLAYERS_KEPT * 100)}%`;
+
 const GONE = [
-  ["bought", "Yours now", "The signs are the same. The doors are locked."],
+  ["bought", "Yours now", "The signs are the same. The games stay up."],
   ["folded", "Closed", "They left a nice note about people."],
 ] as const;
 
@@ -137,7 +140,7 @@ export function RivalsPanel(props: PanelProps) {
           <p class="muted">
             A clone is quick and people remember it.
             {reached(state, "rivalSalesRevealed") &&
-              " A studio you buy makes all your work faster."}
+              ` When you buy a studio, ${BOUGHT_SHARE} of its players come over and stay, since it keeps its games going. Its people make all your work faster.`}
           </p>
         </>
       ) : (

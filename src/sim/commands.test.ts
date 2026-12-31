@@ -141,6 +141,7 @@ const withRival = () =>
         players: 1000,
         status: "open",
         hit: { name: "A", until: Infinity },
+        held: 0,
       },
     ];
   });
