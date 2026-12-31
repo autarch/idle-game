@@ -4,6 +4,12 @@ import { applyCommand, canApply } from "./commands";
 import { ACHIEVEMENTS } from "./content/achievements";
 import { ATTENTION_FULL } from "./content/factory";
 import { DARK_PATTERN_IDS, PLATFORM_DARK_PATTERN_IDS, STAFF_IDS, THEME_IDS } from "./content/ids";
+import {
+  CRUNCH_MACHINES_OFF_LINES,
+  CRUNCH_MACHINES_ON_LINES,
+  CRUNCH_OFF_LINES,
+  CRUNCH_ON_LINES,
+} from "./content/lines";
 import { EVENT_RETURN_SECONDS, OFFLINE_SHORT_SECONDS } from "./content/offline";
 import { CRUNCH_SOLO_START_BELOW, CRUNCH_TIRE_SECONDS } from "./content/work";
 import { dailyBonusInfo } from "./darkPatterns";
@@ -15,7 +21,7 @@ import {
   targetedThemes,
   updatesShippedTotal,
 } from "./platform";
-import { incomeRate, referenceIncome } from "./rates";
+import { crunchCrew, incomeRate, referenceIncome } from "./rates";
 import { deserialize, serialize } from "./save";
 import { type GameState, JOB_IDS, ownedCount } from "./state";
 import { MAX_STEP, STEP } from "./tick";
@@ -225,6 +231,33 @@ describe("crunch", () => {
     runFor(state, CRUNCH_TIRE_SECONDS + 5, MAX_STEP);
     expect(state.crunch).toBe(true);
     expect(state.stats.staffQuit).toBeGreaterThan(0);
+  });
+
+  it("talks about machines when nobody is left who writes or designs", () => {
+    const state = revealedState();
+    expect(crunchCrew(state)).toBe("alone");
+    Object.assign(state.owned, { programmer: 2, qa: 3, autoCoder: 5 });
+    expect(crunchCrew(state)).toBe("staff");
+    state.owned.programmer = 0;
+    expect(crunchCrew(state)).toBe("machines");
+    state.owned.designer = 1;
+    expect(crunchCrew(state)).toBe("staff");
+    state.owned.designer = 0;
+
+    const said = (lines: readonly string[]) => state.log.some(({ text }) => lines.includes(text));
+    applyCommand(state, { type: "setCrunch", on: true });
+    expect(said(CRUNCH_MACHINES_ON_LINES)).toBe(true);
+    expect(said(CRUNCH_ON_LINES)).toBe(false);
+    applyCommand(state, { type: "setCrunch", on: false });
+    expect(said(CRUNCH_MACHINES_OFF_LINES)).toBe(true);
+    expect(said(CRUNCH_OFF_LINES)).toBe(false);
+
+    // Testers with nothing that writes code are plain staff who work late.
+    for (const id of Object.keys(state.owned)) {
+      state.owned[id] = 0;
+    }
+    state.owned.qa = 1;
+    expect(crunchCrew(state)).toBe("staff");
   });
 
   it("is over, like crates, once cash is dead", () => {

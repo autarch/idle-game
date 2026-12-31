@@ -14,6 +14,8 @@ import { GAME_NAME_MAX } from "./content/gameNames";
 import { LAYOFFS } from "./content/generator";
 import { STAFF_IDS } from "./content/ids";
 import {
+  CRUNCH_MACHINES_OFF_LINES,
+  CRUNCH_MACHINES_ON_LINES,
   CRUNCH_OFF_LINES,
   CRUNCH_ON_LINES,
   FIRE_LINES,
@@ -157,6 +159,18 @@ const KINDS: readonly Kind[] = [
     say: (state) => crunchLine(state, false),
     lists: [CRUNCH_OFF_LINES],
     memories: ["crunchOff"],
+  },
+  {
+    name: "crunch on with machines",
+    say: (state) => crunchLine(state, true, true),
+    lists: [CRUNCH_MACHINES_ON_LINES],
+    memories: ["crunchMachinesOn"],
+  },
+  {
+    name: "crunch off with machines",
+    say: (state) => crunchLine(state, false, true),
+    lists: [CRUNCH_MACHINES_OFF_LINES],
+    memories: ["crunchMachinesOff"],
   },
   {
     name: "unpaid",

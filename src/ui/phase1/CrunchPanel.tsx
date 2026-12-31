@@ -1,6 +1,6 @@
 import { CRUNCH_SOLO_START_BELOW } from "../../sim/content/work";
-import { canStartCrunch, crunchEffects } from "../../sim/rates";
-import { hasFlag, staffCount } from "../../sim/state";
+import { type CrunchCrew, canStartCrunch, crunchCrew, crunchEffects } from "../../sim/rates";
+import { hasFlag } from "../../sim/state";
 import { Bar } from "../shared/Bar";
 import { CommandButton } from "../shared/CommandButton";
 import { NewTag } from "../shared/NewTag";
@@ -14,12 +14,21 @@ const MOODS: readonly [number, string][] = [
   [0.8, "Looking at goats."],
 ];
 
-export function CrunchPanel({ state, game }: PanelProps) {
+// What the button says while crunch is on.
+const STOP: Record<CrunchCrew, string> = {
+  staff: "Send them home",
+  machines: "Let them cool down",
+  alone: "Go to bed",
+};
+
+export function CrunchPanel({ state, game, derived }: PanelProps) {
   const { code, bugs, ideas } = crunchEffects(state);
   const percent = Math.round(state.tiredness * 100);
   const mood = MOODS.findLast(([from]) => state.tiredness >= from)?.[1];
-  // Tired staff quit. Someone alone can't, so they just fall over.
-  const alone = staffCount(state) === 0;
+  // Tired staff quit. Someone alone can't, so they just fall over. With machines it is the
+  // machines that are pushed, and the people who are left pay for it.
+  const crew = crunchCrew(state, derived);
+  const alone = crew === "alone";
   const spent = !state.crunch && !canStartCrunch(state);
   return (
     <section class={`panel crunch-panel ${state.crunch ? "crunching" : ""}`}>
@@ -37,7 +46,7 @@ export function CrunchPanel({ state, game }: PanelProps) {
         class="split"
         hotkey="X"
       >
-        <span>{state.crunch ? (alone ? "Go to bed" : "Send them home") : "Start crunch"}</span>
+        <span>{state.crunch ? STOP[crew] : "Start crunch"}</span>
         <small>
           code x{code}, bugs x{bugs}, ideas x{ideas}
         </small>
@@ -62,7 +71,9 @@ export function CrunchPanel({ state, game }: PanelProps) {
         <p class="muted">
           {alone
             ? "It is only you here, so crunch ends when you fall asleep."
-            : `${mood} Tired staff quit during crunch.`}
+            : crew === "machines"
+              ? `${mood} No programmers or designers are left, so crunch runs the machines hot. The staff who are left deal with what comes out, and tired staff quit.`
+              : `${mood} Tired staff quit during crunch.`}
         </p>
       )}
     </section>

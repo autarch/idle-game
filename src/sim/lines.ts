@@ -12,6 +12,8 @@ import { LAYOFFS } from "./content/generator";
 import type { StaffId } from "./content/ids";
 import { CHARTER_IDS, type CharterId, PITCH_KIND_IDS, type PitchKindId } from "./content/ids";
 import {
+  CRUNCH_MACHINES_OFF_LINES,
+  CRUNCH_MACHINES_ON_LINES,
   CRUNCH_OFF_LINES,
   CRUNCH_ON_LINES,
   CRUNCH_SOLO_LINES,
@@ -74,6 +76,8 @@ const LISTS: Readonly<Record<string, readonly (readonly string[])[]>> = {
   fire: [FIRE_LINES],
   crunchOn: [CRUNCH_ON_LINES],
   crunchOff: [CRUNCH_OFF_LINES],
+  crunchMachinesOn: [CRUNCH_MACHINES_ON_LINES],
+  crunchMachinesOff: [CRUNCH_MACHINES_OFF_LINES],
   crunchSolo: [CRUNCH_SOLO_LINES],
   unpaid: [UNPAID_LINES],
   paidAgain: [PAID_AGAIN_LINES],
@@ -209,7 +213,14 @@ export function fireLine(state: GameState, title: string): string {
   return say(state, "fire", FIRE_LINES, { name: newPersonName(state), title });
 }
 
-export function crunchLine(state: GameState, on: boolean): string {
+// `machines` is for a studio where the code comes from machines and nobody is left who writes it.
+// The usual lines are about people who work late at their desks.
+export function crunchLine(state: GameState, on: boolean, machines = false): string {
+  if (machines) {
+    return on
+      ? say(state, "crunchMachinesOn", CRUNCH_MACHINES_ON_LINES, {})
+      : say(state, "crunchMachinesOff", CRUNCH_MACHINES_OFF_LINES, {});
+  }
   return on
     ? say(state, "crunchOn", CRUNCH_ON_LINES, {})
     : say(state, "crunchOff", CRUNCH_OFF_LINES, {});

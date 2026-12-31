@@ -670,6 +670,27 @@ export const CRUNCH_ON_LINES: readonly string[] = [
   "Crunch time. The stand-up is now held sitting down, with closed eyes.",
 ];
 
+// For a studio with no programmers and no designers, where machines make the code. There are
+// still people, and they may be testers or only marketers, so the lines must not say what they
+// do. The player can still write code by hand, so no line says that nobody does.
+export const CRUNCH_MACHINES_ON_LINES: readonly string[] = [
+  "Crunch time. There are no programmers, so you turn the machines up. The fans get loud.",
+  "Crunch is on. The machines run hot. The people who are left look at what comes out and sit down.",
+  "You call a crunch. The machines never slept anyway. The people who are left did.",
+  "Crunch time. The machines write faster. The bugs keep up. The people who are left do not.",
+  "Crunch is on. You pull a lever marked FAST. The staff who are left stay to watch it.",
+  "You start a crunch. No programmer is here to type. The code comes anyway, all night.",
+];
+
+export const CRUNCH_MACHINES_OFF_LINES: readonly string[] = [
+  "Crunch is over. The machines slow down. The fans stop, and everyone hears how loud it was.",
+  "You end the crunch. The machines cool. The people who are left go home and say nothing.",
+  "Crunch is over. You push the lever back. The output drops to a speed a person can read.",
+  "Crunch ends. The machines did not mind. The staff who watched them did.",
+  "You call off the crunch. The room cools down by a few degrees. So does the mood.",
+  "Crunch is over. The last of the staff go home. The machines stay, as they do.",
+];
+
 // For a studio with no staff, when the one person in it can't go on.
 export const CRUNCH_SOLO_LINES: readonly string[] = [
   "You fall asleep on the keyboard. Crunch is over. The last line of code is 4,000 letters long.",

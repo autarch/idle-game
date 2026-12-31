@@ -7,7 +7,7 @@ import { crunchLine, fireLine, forumLine } from "../lines";
 import { addLog } from "../log";
 import { reached } from "../milestones";
 import { automationUnlocked } from "../platform";
-import { bugsPerFix, canStartCrunch } from "../rates";
+import { bugsPerFix, canStartCrunch, crunchCrew } from "../rates";
 import { hasFlag, ownedCount } from "../state";
 import type { CommandHandlers } from "./types";
 
@@ -57,7 +57,7 @@ export const studioHandlers: CommandHandlers<StudioCommand> = {
       (!on || canStartCrunch(state)),
     apply: (state, { on }) => {
       state.crunch = on;
-      addLog(state, crunchLine(state, on));
+      addLog(state, crunchLine(state, on, crunchCrew(state) === "machines"));
     },
   },
   fireStaff: {

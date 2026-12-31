@@ -232,6 +232,19 @@ describe("crunch alone", () => {
     state.owned.programmer = 1;
     expect(draw(state, CrunchPanel)).toContain("Tired staff quit during crunch.");
   });
+
+  it("is about the machines when nobody is left who writes or designs", () => {
+    const state = shipOne(revealedState());
+    Object.assign(state.owned, { programmer: 0, designer: 0, qa: 2, autoCoder: 5 });
+    expect(draw(state, CrunchPanel)).toContain("crunch runs the machines hot");
+    expect(draw(state, CrunchPanel)).toContain("tired staff quit");
+    state.crunch = true;
+    expect(draw(state, CrunchPanel)).toContain("Let them cool down");
+    expect(draw(state, CrunchPanel)).not.toContain("Send them home");
+    state.owned.designer = 1;
+    expect(draw(state, CrunchPanel)).toContain("Send them home");
+    expect(draw(state, CrunchPanel)).not.toContain("machines");
+  });
 });
 
 describe("what the new sim text needs", () => {

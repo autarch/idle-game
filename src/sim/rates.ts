@@ -438,6 +438,23 @@ export function canStartCrunch(state: GameState): boolean {
   return staffCount(state) > 0 || state.tiredness <= CRUNCH_SOLO_START_BELOW;
 }
 
+// Who a crunch falls on, for the words about it. The numbers are the same for all three.
+// - "staff": people who make the games work late.
+// - "machines": the programmers and designers are gone, and scripts or the Generator write the
+//   code. Crunch runs those hot. The people who are left, such as testers, deal with what comes
+//   out, and they are the ones who tire and quit.
+// - "alone": there is no staff at all.
+export type CrunchCrew = "staff" | "machines" | "alone";
+
+export function crunchCrew(state: GameState, derived = derive(state)): CrunchCrew {
+  if (staffCount(state) === 0) {
+    return "alone";
+  }
+  const makers = ownedCount(state, "programmer") + ownedCount(state, "designer");
+  const { scripts, generator } = codeParts(state, derived);
+  return makers === 0 && scripts + generator > 0 ? "machines" : "staff";
+}
+
 // Everything that feeds into the lines written each second. The first three add up, and the rest
 // multiply the sum.
 export interface CodeParts {
